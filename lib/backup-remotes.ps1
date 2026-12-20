@@ -1,4 +1,4 @@
-# Redundant backup — provider-agnostic git remote helpers.
+# Redundant backup - provider-agnostic git remote helpers.
 #
 # This file never knows about GitLab or Bitbucket. It only knows how to
 # detect, add, and push to a git remote by name. Provider-specific URL
@@ -76,7 +76,7 @@ function Invoke-GitPushToRemote {
     .SYNOPSIS
         Pushes the current branch to a named remote, tracking it on first push.
     .DESCRIPTION
-        Never throws — returns a result object so a failure on one remote or
+        Never throws - returns a result object so a failure on one remote or
         repository can never abort a multi-repo, multi-remote backup run.
     #>
     param(
@@ -115,7 +115,7 @@ function Invoke-GitBackupPush {
         Pushes all branches and tags to the secondary backup remote.
     .DESCRIPTION
         A full mirror of history (not just the current branch), without using
-        "git push --mirror" — that would also prune remote refs and copy
+        "git push --mirror" - that would also prune remote refs and copy
         DevTools' own local-only branches, which is more than a backup needs.
         The two pushes are tracked together as a single secondary result.
     #>

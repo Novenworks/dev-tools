@@ -1,4 +1,4 @@
-# dev backup — safe backup workflow, with an optional secondary remote.
+# dev backup - safe backup workflow, with an optional secondary remote.
 #
 # Backup never commits or pushes without confirmation. "setup" and "status"
 # are read-only/local-only (no push); only the default flow pushes.

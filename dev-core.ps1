@@ -1,4 +1,4 @@
-# DevTools — manage local GitHub workspaces on Windows
+# DevTools - manage local GitHub workspaces on Windows
 
 param(
     [Parameter(Position = 0)]

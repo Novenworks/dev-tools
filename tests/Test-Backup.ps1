@@ -4,7 +4,7 @@
 .SYNOPSIS
     Validates redundant-backup git remote helpers, URL construction, and config defaults.
 .DESCRIPTION
-    Git-backed tests use real throwaway local repositories (no network access —
+    Git-backed tests use real throwaway local repositories (no network access -
     a local bare repo stands in for the "backup" remote). Run standalone or
     through tests/Test-DevTools.ps1.
 #>
@@ -63,7 +63,7 @@ $script:DevToolsRoot = $ProjectRoot
 . (Join-Path $ProjectRoot 'lib\backup-setup.ps1')
 
 # ---------------------------------------------------------------------------
-# New-BackupRemoteUrl — pure string construction, no network/filesystem
+# New-BackupRemoteUrl - pure string construction, no network/filesystem
 # ---------------------------------------------------------------------------
 
 Assert-BackupEqual 'git@gitlab.com:novenworks/dev-tools.git' `
@@ -87,7 +87,7 @@ Assert-BackupEqual 'https://bitbucket.org/novenworks/dev-tools.git' `
     'Bitbucket HTTPS URL'
 
 # ---------------------------------------------------------------------------
-# Get-BackupConfig — safe defaults regardless of what config.json contains
+# Get-BackupConfig - safe defaults regardless of what config.json contains
 # ---------------------------------------------------------------------------
 
 $emptyBackupConfig = Get-BackupConfig -ConfigObject ([pscustomobject]@{})
@@ -181,7 +181,7 @@ try {
         git rm --cached --quiet backup 2>$null | Out-Null
     }
     catch {
-        # ignore — not a real git command misuse path, just clearing state defensively
+        # ignore - not a real git command misuse path, just clearing state defensively
     }
     finally {
         Pop-Location

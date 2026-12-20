@@ -1,8 +1,8 @@
-# Redundant backup — configuration and setup/status commands.
+# Redundant backup - configuration and setup/status commands.
 #
 # GitLab/Bitbucket knowledge is confined to this file: it only builds a clone
 # URL from a namespace/workspace and repo name. There is no GitLab or
-# Bitbucket API client here — v1 assumes the destination repository already
+# Bitbucket API client here - v1 assumes the destination repository already
 # exists on the provider; DevTools never creates it, and never stores a
 # token, password, or PAT for either provider. Auth for the "backup" remote
 # comes from whatever git/SSH/credential-manager setup already handles
@@ -73,7 +73,7 @@ function New-BackupRemoteUrl {
     .SYNOPSIS
         Builds a clone URL for a repository that already exists on GitLab or Bitbucket.
     .DESCRIPTION
-        Pure string construction — no network or file-system access, so it can
+        Pure string construction - no network or file-system access, so it can
         be unit tested without credentials. DevTools never creates the
         destination repository; the user must create an empty one first.
     #>
@@ -108,7 +108,7 @@ function Invoke-BackupSetupCommand {
     .SYNOPSIS
         Interactive flow to configure a secondary backup remote across workspace repos.
     .DESCRIPTION
-        Only ever runs "git remote add"/"git remote set-url" — it never runs
+        Only ever runs "git remote add"/"git remote set-url" - it never runs
         "git push", "git ls-remote", or any provider API call. The destination
         repository must already exist on the chosen provider.
     #>
@@ -176,7 +176,7 @@ function Invoke-BackupSetupCommand {
     }
 
     Write-Host ''
-    ShowInfo "$($providerDefinition.DisplayName) repositories must already exist — DevTools does not create them."
+    ShowInfo "$($providerDefinition.DisplayName) repositories must already exist - DevTools does not create them."
     ShowInfo "Create an empty repository on $($providerDefinition.DisplayName) for each project below before continuing, using the same name."
     Write-Host ''
 

@@ -306,7 +306,7 @@ else {
     Write-TestFailure "Possible committed Vercel token in: $($secretFindings -join ', ')"
 }
 
-# No committed file may contain a GitLab or Bitbucket token/app password —
+# No committed file may contain a GitLab or Bitbucket token/app password -
 # redundant backup must never store secondary-host credentials.
 $backupSecretFindings = @()
 foreach ($trackedFile in $trackedTextFiles) {
