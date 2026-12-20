@@ -46,6 +46,7 @@ VERSION                    Single source for version string
 - Only the read-only fetch phase runs in parallel. Inspection, classification and mutation stay single-threaded, so concurrency can change sync speed but never its decisions.
 - User config stays local and gitignored.
 - Deployment `audit`, `plan`, `verify`, and `status` are read-only. Only `sync` mutates, and only after confirmation.
+- Redundant backup pushes to a literal `backup` git remote only. DevTools never stores a second host's credentials, and `dev backup setup` never creates the destination repository or contacts a provider API — the repo must already exist.
 - Credentials come from the environment, never from tracked files.
 
 ---

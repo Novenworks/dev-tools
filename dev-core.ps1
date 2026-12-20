@@ -1,4 +1,4 @@
-# DevTools — manage local GitHub workspaces on Windows
+# DevTools - manage local GitHub workspaces on Windows
 
 param(
     [Parameter(Position = 0)]
@@ -23,8 +23,10 @@ $script:DevToolsCommandArgs = @($CommandArgs)
 . (Join-Path $DevToolsRoot 'lib\repo-repair.ps1')
 . (Join-Path $DevToolsRoot 'lib\repo-report.ps1')
 . (Join-Path $DevToolsRoot 'lib\github.ps1')
+. (Join-Path $DevToolsRoot 'lib\backup-remotes.ps1')
 . (Join-Path $DevToolsRoot 'lib\doctor.ps1')
 . (Join-Path $DevToolsRoot 'lib\deploy-config.ps1')
+. (Join-Path $DevToolsRoot 'lib\backup-setup.ps1')
 . (Join-Path $DevToolsRoot 'lib\deploy-github.ps1')
 . (Join-Path $DevToolsRoot 'lib\deploy-vercel.ps1')
 . (Join-Path $DevToolsRoot 'lib\deploy-model.ps1')
@@ -69,7 +71,7 @@ $commandFile = Join-Path $DevToolsRoot "commands\$commandName.ps1"
 
 if (-not (Test-Path $commandFile)) {
     ShowError "Unknown command: $Command"
-    ShowInfo 'Valid commands: home, menu, quick, recent, info, repos, test, self, configure, settings, doctor, clone, sync, update, status, backup, open, deploy, help'
+    ShowInfo 'Valid commands: home, menu, quick, recent, info, repos, test, self, configure, settings, doctor, clone, sync, update, status, inventory, backup, open, deploy, help'
     exit 1
 }
 
@@ -80,6 +82,6 @@ if ($commandName -eq 'home' -and -not $script:FirstRun) {
 
 . $commandFile
 
-if ($commandName -notin @('home', 'menu', 'configure', 'settings', 'quick', 'test', 'self', 'deploy', 'status', 'repos')) {
+if ($commandName -notin @('home', 'menu', 'configure', 'settings', 'quick', 'test', 'self', 'deploy', 'status', 'repos', 'backup', 'inventory')) {
     Wait-ForKey
 }
