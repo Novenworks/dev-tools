@@ -39,7 +39,7 @@ VERSION                    Single source for version string
 - Business logic lives in `lib/`.
 - Commands stay thin.
 - No GitHub REST API — use GitHub CLI (`gh`) where needed, including `gh api`.
-- Backup never commits or pushes without confirmation.
+- Backup never commits or pushes without confirmation. `backup-plan.ps1` decides what may be touched and is read-only; `commands/backup.ps1` carries it out.
 - Repository state has one source of truth: `repo-git.ps1` acquires facts, `repo-state.ps1` classifies them, and everything else consumes the result.
 - Git data acquisition, classification, recommended actions, UI rendering, and mutation are separate layers. Classification is pure and testable without Git.
 - Bulk repository updates are fast-forward only. Unsafe states are classified and reported, never automatically modified.

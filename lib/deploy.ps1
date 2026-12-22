@@ -276,6 +276,7 @@ function Invoke-DeploymentAudit {
             $deployability = [pscustomobject]@{ Deployable = $false; Framework = 'Unknown'; Reason = $errorMessage; Indicators = @() }
         }
 
+        $lookupError = ''
         $match = $null
         if ($matchTable.ContainsKey([string]$repository.FullName)) {
             $match = $matchTable[[string]$repository.FullName]
@@ -292,13 +293,16 @@ function Invoke-DeploymentAudit {
                         $deployment = $latest.Deployment
                     }
                     else {
-                        $errorMessage = $latest.Error
+                        $lookupError = [string]$latest.Error
+                        if (-not $lookupError) { $lookupError = 'Vercel did not answer.' }
                     }
                 }
             }
             catch {
-                $errorMessage = $_.Exception.Message
+                $lookupError = $_.Exception.Message
             }
+
+            if ($lookupError) { $errorMessage = $lookupError }
         }
 
         $classification = Get-DeploymentStatus `
@@ -307,6 +311,8 @@ function Invoke-DeploymentAudit {
             -Match $match `
             -Deployment $deployment `
             -ExpectedBranch $expectedBranch `
+            -RepositoryFullName ([string]$repository.FullName) `
+            -DeploymentLookupError $lookupError `
             -AuthRequired:$authRequired
 
         $candidates += New-DeploymentCandidate `
@@ -343,7 +349,7 @@ function Show-DeploymentDiscoveryStats {
 
     $healthy = @($Audit.Candidates | Where-Object { $_.Status -eq 'READY' }).Count
     $missing = @($Audit.Candidates | Where-Object { $_.Status -eq 'MISSING_VERCEL_PROJECT' }).Count
-    $unhealthy = @($Audit.Candidates | Where-Object { $_.Status -in @('DEPLOYMENT_FAILED', 'NO_PRODUCTION_DEPLOYMENT', 'DEPLOYMENT_BUILDING', 'GIT_NOT_CONNECTED', 'PRODUCTION_BRANCH_MISMATCH') }).Count
+    $unhealthy = @($Audit.Candidates | Where-Object { $_.Status -in @('DEPLOYMENT_FAILED', 'NO_PRODUCTION_DEPLOYMENT', 'DEPLOYMENT_BUILDING', 'GIT_NOT_CONNECTED', 'LINKED_TO_OTHER_REPOSITORY', 'PRODUCTION_BRANCH_MISMATCH') }).Count
     $notDeployable = @($Audit.Candidates | Where-Object { $_.Status -eq 'NOT_DEPLOYABLE' }).Count
 
     ShowSummary -Title 'Portfolio' -Lines @(
@@ -569,12 +575,12 @@ function Invoke-DeploymentCreateAction {
     $projectName = [string]$Candidate.ProposedProject
     $branch = [string]$Candidate.ProductionBranch
     $project = $null
+    $createdNow = $false
 
     $existing = Get-VercelProjectByName -ProjectName $projectName -TeamId $TeamId
 
     if ($existing.Success -and $existing.Project) {
         $project = $existing.Project
-        ShowInfo 'Previously created project found.'
     }
     else {
         $created = New-VercelGitProject -ProjectName $projectName -RepositoryFullName $Candidate.GithubFullName -ProductionBranch $branch -TeamId $TeamId
@@ -585,7 +591,6 @@ function Invoke-DeploymentCreateAction {
 
                 if ($retry.Success -and $retry.Project) {
                     $project = $retry.Project
-                    ShowInfo 'Previously created project found.'
                 }
             }
 
@@ -595,12 +600,21 @@ function Invoke-DeploymentCreateAction {
         }
         else {
             $project = $created.Project
+            $createdNow = $true
             ShowSuccess "Created Vercel project: $projectName"
         }
     }
 
     if ($null -eq $project) {
         return [pscustomobject]@{ Status = 'ACTION_FAILED'; Detail = 'Vercel did not return the project.'; Error = 'No project payload.'; Project = $null; Deployment = $null }
+    }
+
+    if (-not $createdNow) {
+        if (-not (Test-VercelProjectLinkedTo -Project $project -RepositoryFullName $Candidate.GithubFullName)) {
+            return [pscustomobject]@{ Status = 'ACTION_FAILED'; Detail = "A Vercel project named '$projectName' already exists and is not connected to this repository."; Error = 'Project name already in use.'; Project = $null; Deployment = $null }
+        }
+
+        ShowInfo 'Previously created project found.'
     }
 
     $deploymentResult = Invoke-DeploymentTriggerAction -Candidate $Candidate -Project $project -DeploymentConfig $DeploymentConfig -TeamId $TeamId -CreatedNow
@@ -652,7 +666,13 @@ function Invoke-DeploymentTriggerAction {
     # counts, so a preview build is never mistaken for the production one.
     $existing = Get-VercelProjectDeploymentCount -ProjectId $Project.Id -TeamId $TeamId -ProductionOnly:(-not $CreatedNow)
 
-    if ($existing.Success -and $existing.Count -gt 0 -and $existing.Deployment) {
+    if (-not $existing.Success) {
+        # Starting one anyway could deploy over a build that is already running.
+        $status = if ($CreatedNow) { 'CREATED' } else { 'ACTION_FAILED' }
+        return [pscustomobject]@{ Status = $status; Detail = 'DevTools could not check for an existing deployment, so it did not start one.'; Error = $existing.Error; Deployment = $null }
+    }
+
+    if ($existing.Count -gt 0 -and $existing.Deployment) {
         $deployment = $existing.Deployment
         ShowInfo 'Vercel already started a deployment. Watching it instead of starting another.'
     }

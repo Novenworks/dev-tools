@@ -70,42 +70,6 @@ function Get-WorkspaceGitRepos {
         Sort-Object Name
 }
 
-function Get-RepoBranch {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$RepoPath
-    )
-
-    return (Get-RepoStatusDetails -RepoPath $RepoPath).Branch
-}
-
-function Get-RepoHasChanges {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$RepoPath
-    )
-
-    return (Get-RepoStatusDetails -RepoPath $RepoPath).IsModified
-}
-
-function Get-ChangedWorkspaceRepos {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$WorkspacePath
-    )
-
-    $repos = Get-WorkspaceGitRepos -WorkspacePath $WorkspacePath
-    $changed = @()
-
-    foreach ($repo in $repos) {
-        if (Get-RepoHasChanges -RepoPath $repo.FullName) {
-            $changed += $repo
-        }
-    }
-
-    return $changed
-}
-
 function Test-GitPullAlreadyCurrent {
     param(
         [Parameter(Mandatory = $true)]

@@ -149,7 +149,8 @@ dev self path
 - [ ] "Review repositories needing attention" shows explanation, work-safety note, and next step
 - [ ] `dev status` opens Repository Health on the repositories needing attention
 - [ ] Filters 1-8 work, D shows details, R refreshes, E exports a report
-- [ ] Backup prompts before committing
+- [ ] Backup lists the files and prompts before committing
+- [ ] Backup skips a repository with a new `.env` and names the file
 - [ ] Backup completes successfully
 
 **Commands:**

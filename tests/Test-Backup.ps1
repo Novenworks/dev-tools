@@ -60,6 +60,7 @@ $script:DevToolsRoot = $ProjectRoot
 . (Join-Path $ProjectRoot 'lib\git.ps1')
 . (Join-Path $ProjectRoot 'lib\deploy-config.ps1')
 . (Join-Path $ProjectRoot 'lib\backup-remotes.ps1')
+. (Join-Path $ProjectRoot 'lib\backup-plan.ps1')
 . (Join-Path $ProjectRoot 'lib\backup-setup.ps1')
 
 # ---------------------------------------------------------------------------
@@ -194,6 +195,218 @@ try {
 }
 finally {
     Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# ---------------------------------------------------------------------------
+# Backup plan - pure logic
+# ---------------------------------------------------------------------------
+
+foreach ($name in @('.env', '.env.local', 'app/.env.production', 'prod.env', '.ENV', 'certs\server.pem', 'deploy.key', 'id_ed25519', '.dev.vars', 'credentials.json')) {
+    Assert-BackupTrue (Test-SecretLikeFileName -Path $name) "Secrets: $name is flagged"
+}
+
+foreach ($name in @('.env.example', '.env.local.sample', 'environment.ts', 'src/env.ts', 'keyboard.ts', 'id_ed25519.pub', 'README.md')) {
+    Assert-BackupTrue (-not (Test-SecretLikeFileName -Path $name)) "Secrets: $name is allowed"
+}
+
+$parsedFiles = @(ConvertFrom-GitPorcelainZ -Text " M a b.txt`0?? new.txt`0R  .env`0old.txt`0 D gone.pem`0")
+Assert-BackupEqual 'a b.txt,new.txt,.env,gone.pem' (($parsedFiles | ForEach-Object { $_.Path }) -join ',') 'Porcelain: paths parse, and a rename consumes its original name'
+Assert-BackupEqual 'False,True,True,False' (($parsedFiles | ForEach-Object { $_.IsNew }) -join ',') 'Porcelain: new and renamed files are marked new'
+Assert-BackupEqual 'False,False,False,True' (($parsedFiles | ForEach-Object { $_.IsDeleted }) -join ',') 'Porcelain: deletions are marked'
+
+$approvedItem = [pscustomobject]@{ Files = @([pscustomobject]@{ Path = 'a.txt' }) }
+$laterItem = [pscustomobject]@{ Files = @([pscustomobject]@{ Path = 'a.txt' }, [pscustomobject]@{ Path = 'b.txt' }) }
+Assert-BackupEqual 'b.txt' ((Get-UnreviewedBackupFiles -Approved $approvedItem -Current $laterItem) -join ',') 'Review: a file that appears after approval is caught'
+Assert-BackupEqual 0 @(Get-UnreviewedBackupFiles -Approved $approvedItem -Current $approvedItem).Count 'Review: an unchanged list passes'
+
+$errorLines = @(Get-BackupErrorLines -Output "Enumerating objects`nfatal: unable to access 'https://user:PLACEHOLDER@example.com/a.git/': 403")
+Assert-BackupEqual "fatal: unable to access 'https://example.com/a.git/': 403" ($errorLines -join '|') 'Errors: the useful line is kept and credentials are removed'
+
+# ---------------------------------------------------------------------------
+# dev backup, end to end: the real command against throwaway repositories
+# ---------------------------------------------------------------------------
+
+$flowRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("devtools-backup-flow-$([guid]::NewGuid())")
+$flowRunner = (Get-Process -Id $PID).Path
+$flowHarness = Join-Path $flowRoot 'run-backup.ps1'
+
+function Invoke-FlowGit {
+    param([string]$Path, [string[]]$GitArgs)
+    # Expected failures (a conflicting merge, for example) must not stop the tests.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { return (& git -C $Path @GitArgs 2>&1 | Out-String).Trim() }
+    finally { $ErrorActionPreference = $previousPreference }
+}
+
+function New-FlowRepo {
+    # A committed repository whose 'main' is already pushed to a local bare remote.
+    param([string]$Workspace, [string]$Name)
+
+    $path = Join-Path (Join-Path $flowRoot $Workspace) $Name
+    $bare = Join-Path $flowRoot "$Name.git"
+    New-Item -ItemType Directory -Force -Path $path | Out-Null
+    git init --quiet --bare $bare | Out-Null
+    git init --quiet -b main $path | Out-Null
+    $null = Invoke-FlowGit $path @('config', 'user.email', 'devtools-test@example.com')
+    $null = Invoke-FlowGit $path @('config', 'user.name', 'DevTools Test')
+    Set-Content -LiteralPath (Join-Path $path 'file.txt') -Value 'one'
+    $null = Invoke-FlowGit $path @('add', '.')
+    $null = Invoke-FlowGit $path @('commit', '--quiet', '-m', 'initial')
+    $null = Invoke-FlowGit $path @('remote', 'add', 'origin', $bare)
+    $null = Invoke-FlowGit $path @('push', '--quiet', '-u', 'origin', 'main')
+    return $path
+}
+
+function Invoke-BackupFlow {
+    # Runs commands/backup.ps1 in a child process, answering the prompt with Y.
+    param([string]$Workspace)
+
+    return (& $flowRunner -NoProfile -ExecutionPolicy Bypass -File $flowHarness $ProjectRoot (Join-Path $flowRoot $Workspace) 2>&1 | Out-String)
+}
+
+New-Item -ItemType Directory -Force -Path $flowRoot | Out-Null
+
+Set-Content -LiteralPath $flowHarness -Encoding ASCII -Value @'
+$DevToolsRoot = $args[0]
+$script:DevToolsRoot = $DevToolsRoot
+$script:DevToolsCommandArgs = @()
+foreach ($file in @('utils', 'ui', 'config', 'git', 'repo-git', 'repo-state', 'deploy-config', 'backup-remotes', 'backup-plan', 'backup-setup')) {
+    . (Join-Path $DevToolsRoot "lib\$file.ps1")
+}
+$Config = [pscustomobject]@{ workspacePath = $args[1]; githubOwners = @('test'); autoBackupMessage = 'Auto backup' }
+function Read-Host { param($Prompt) if ($Prompt) { 'Y' } }
+. (Join-Path $DevToolsRoot 'commands\backup.ps1')
+'@
+
+try {
+    # A repository that is mid-merge must never be committed or pushed.
+    $conflicted = New-FlowRepo 'unsafe' 'conflicted'
+    $null = Invoke-FlowGit $conflicted @('checkout', '--quiet', '-b', 'side')
+    Set-Content -LiteralPath (Join-Path $conflicted 'file.txt') -Value 'side'
+    $null = Invoke-FlowGit $conflicted @('commit', '--quiet', '-am', 'side')
+    $null = Invoke-FlowGit $conflicted @('checkout', '--quiet', 'main')
+    Set-Content -LiteralPath (Join-Path $conflicted 'file.txt') -Value 'main'
+    $null = Invoke-FlowGit $conflicted @('commit', '--quiet', '-am', 'main')
+    $null = Invoke-FlowGit $conflicted @('push', '--quiet', 'origin', 'main')
+    $null = Invoke-FlowGit $conflicted @('merge', 'side')
+    $conflictedHead = Invoke-FlowGit $conflicted @('rev-parse', 'HEAD')
+
+    $detached = New-FlowRepo 'unsafe' 'detached'
+    $null = Invoke-FlowGit $detached @('checkout', '--quiet', '--detach')
+    Set-Content -LiteralPath (Join-Path $detached 'file.txt') -Value 'two'
+    $detachedHead = Invoke-FlowGit $detached @('rev-parse', 'HEAD')
+
+    $normal = New-FlowRepo 'unsafe' 'normal'
+    Set-Content -LiteralPath (Join-Path $normal 'file.txt') -Value 'two'
+
+    $unsafeOutput = Invoke-BackupFlow 'unsafe'
+    Assert-BackupEqual $conflictedHead (Invoke-FlowGit $conflicted @('rev-parse', 'HEAD')) 'Backup: a conflicted repository is not committed'
+    Assert-BackupTrue ((Invoke-FlowGit $conflicted @('status', '--porcelain')) -match 'UU file\.txt') 'Backup: a conflicted repository is left mid-merge'
+    Assert-BackupEqual 'main' (Invoke-FlowGit (Join-Path $flowRoot 'conflicted.git') @('show', 'main:file.txt')) 'Backup: conflict markers are not pushed'
+    Assert-BackupEqual $detachedHead (Invoke-FlowGit $detached @('rev-parse', 'HEAD')) 'Backup: a detached repository is not committed'
+    Assert-BackupTrue ($unsafeOutput -match 'merge conflicts' -and $unsafeOutput -match 'not on a branch') 'Backup: skipped repositories say why'
+    Assert-BackupEqual 'two' (Invoke-FlowGit (Join-Path $flowRoot 'normal.git') @('show', 'main:file.txt')) 'Backup: other repositories are still backed up'
+    Assert-BackupTrue ($unsafeOutput -notmatch 'Backup complete') 'Backup: a run with skipped repositories is not called complete'
+
+    # New files that look like secrets stop the repository, wherever they are.
+    $leaky = New-FlowRepo 'secrets' 'leaky'
+    New-Item -ItemType Directory -Force -Path (Join-Path $leaky 'config/deep') | Out-Null
+    Set-Content -LiteralPath (Join-Path $leaky 'config/deep/.env') -Value 'PLACEHOLDER=1'
+    Set-Content -LiteralPath (Join-Path $leaky 'file.txt') -Value 'two'
+
+    $shared = New-FlowRepo 'secrets' 'shared'
+    Set-Content -LiteralPath (Join-Path $shared '.env.example') -Value 'PLACEHOLDER='
+    Set-Content -LiteralPath (Join-Path $shared 'my notes.txt') -Value 'note'
+
+    $ignored = New-FlowRepo 'secrets' 'ignored'
+    Set-Content -LiteralPath (Join-Path $ignored '.gitignore') -Value '.env'
+    Set-Content -LiteralPath (Join-Path $ignored '.env') -Value 'PLACEHOLDER=1'
+
+    $secretOutput = Invoke-BackupFlow 'secrets'
+    Assert-BackupEqual 'file.txt' (Invoke-FlowGit (Join-Path $flowRoot 'leaky.git') @('ls-tree', '-r', '--name-only', 'main')) 'Backup: a new .env is never pushed'
+    Assert-BackupTrue ($secretOutput -match 'look like secrets' -and $secretOutput -match 'config/deep/\.env') 'Backup: the file that looks like a secret is named'
+    Assert-BackupTrue ($secretOutput -match 'new\s+my notes\.txt') 'Backup: files are listed before the prompt'
+    Assert-BackupTrue ((Invoke-FlowGit (Join-Path $flowRoot 'shared.git') @('ls-tree', '--name-only', 'main')) -match '\.env\.example') 'Backup: .env.example is allowed'
+    Assert-BackupTrue ((Invoke-FlowGit (Join-Path $flowRoot 'ignored.git') @('ls-tree', '--name-only', 'main')) -match '\.gitignore') 'Backup: an ignored .env does not block the repository'
+
+    # A commit that fails must be counted as a failure, with the reason shown.
+    $hooked = New-FlowRepo 'failing' 'hooked'
+    $hookPath = Join-Path $hooked '.git/hooks/pre-commit'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $hookPath) | Out-Null
+    [System.IO.File]::WriteAllText($hookPath, "#!/bin/sh`necho 'error: hook says no' >&2`nexit 1`n")
+    if (Get-Command chmod -ErrorAction SilentlyContinue) { chmod +x $hookPath }
+    Set-Content -LiteralPath (Join-Path $hooked 'file.txt') -Value 'two'
+
+    $failingOutput = Invoke-BackupFlow 'failing'
+    Assert-BackupTrue ($failingOutput -match 'Primary: 0/1' -and $failingOutput -notmatch 'Backup complete') 'Backup: a failed commit is not reported as complete'
+    Assert-BackupTrue ($failingOutput -match 'hook says no') 'Backup: the reason for a failed commit is shown'
+
+    # A push that fails is remembered, and retried by the next run.
+    $offline = New-FlowRepo 'retry' 'offline'
+    $offlineBare = Join-Path $flowRoot 'offline.git'
+    $null = Invoke-FlowGit $offline @('remote', 'set-url', 'origin', (Join-Path $flowRoot 'missing.git'))
+    Set-Content -LiteralPath (Join-Path $offline 'file.txt') -Value 'two'
+
+    $firstRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($firstRun -match 'Primary: 0/1' -and $firstRun -match 'fatal:') 'Backup: a failed push is reported with its reason'
+
+    $null = Invoke-FlowGit $offline @('remote', 'set-url', 'origin', $offlineBare)
+    $secondRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($secondRun -match '1 saved commit' -and $secondRun -match 'Backup complete') 'Backup: the next run finds and pushes the saved commit'
+    Assert-BackupEqual 'two' (Invoke-FlowGit $offlineBare @('show', 'main:file.txt')) 'Backup: the retried commit reaches GitHub'
+    Assert-BackupTrue ((Invoke-BackupFlow 'retry') -match 'No backup needed') 'Backup: nothing is left to do after a successful retry'
+
+    # A secondary remote added later receives existing history, without a new commit.
+    $null = New-FlowRepo 'retry' 'unlinked'
+    $null = Invoke-FlowGit (Join-Path $flowRoot 'retry/unlinked') @('remote', 'remove', 'origin')
+    $secondaryBare = Join-Path $flowRoot 'offline-secondary.git'
+    git init --quiet --bare $secondaryBare | Out-Null
+    $null = Invoke-FlowGit $offline @('remote', 'add', 'backup', $secondaryBare)
+    $headBefore = Invoke-FlowGit $offline @('rev-parse', 'HEAD')
+    $secondaryRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($secondaryRun -match 'Secondary: 1/1' -and $secondaryRun -match 'Backup complete') 'Backup: a new secondary remote is filled'
+    Assert-BackupEqual $headBefore (Invoke-FlowGit $secondaryBare @('rev-parse', 'main')) 'Backup: the secondary copy matches, with no extra commit'
+    $idleRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($idleRun -match 'No backup needed' -and $idleRun -match 'Not on GitHub.*unlinked') 'Backup: repositories that are not on GitHub are named'
+
+    # A secret committed earlier but never pushed must not go out on the retry.
+    $committed = New-FlowRepo 'committed-secret' 'committed'
+    Set-Content -LiteralPath (Join-Path $committed '.env') -Value 'PLACEHOLDER=1'
+    $null = Invoke-FlowGit $committed @('add', '.')
+    $null = Invoke-FlowGit $committed @('commit', '--quiet', '-m', 'oops')
+    $committedRun = Invoke-BackupFlow 'committed-secret'
+    Assert-BackupTrue ($committedRun -match 'never pushed add files that look like secrets') 'Backup: an unpushed commit with a secret is stopped'
+    Assert-BackupEqual 'file.txt' (Invoke-FlowGit (Join-Path $flowRoot 'committed.git') @('ls-tree', '-r', '--name-only', 'main')) 'Backup: the committed secret is not pushed'
+
+    # The secondary push sends every branch, so a secret on another branch counts.
+    $sideSecret = New-FlowRepo 'side-secret' 'sidebranch'
+    $null = Invoke-FlowGit $sideSecret @('checkout', '--quiet', '-b', 'wip')
+    Set-Content -LiteralPath (Join-Path $sideSecret '.env') -Value 'PLACEHOLDER=1'
+    $null = Invoke-FlowGit $sideSecret @('add', '.')
+    $null = Invoke-FlowGit $sideSecret @('commit', '--quiet', '-m', 'wip')
+    $null = Invoke-FlowGit $sideSecret @('checkout', '--quiet', 'main')
+    $sideBare = Join-Path $flowRoot 'side-secondary.git'
+    git init --quiet --bare $sideBare | Out-Null
+    $null = Invoke-FlowGit $sideSecret @('remote', 'add', 'backup', $sideBare)
+    $null = Invoke-BackupFlow 'side-secret'
+    Assert-BackupEqual '' (Invoke-FlowGit $sideBare @('branch', '--list')) 'Backup: a secret on another branch does not reach the secondary remote'
+
+    # A branch deleted on GitHub after a merge must not be brought back.
+    $merged = New-FlowRepo 'gone' 'merged'
+    $mergedBare = Join-Path $flowRoot 'merged.git'
+    $null = Invoke-FlowGit $merged @('checkout', '--quiet', '-b', 'feature')
+    Set-Content -LiteralPath (Join-Path $merged 'file.txt') -Value 'two'
+    $null = Invoke-FlowGit $merged @('commit', '--quiet', '-am', 'feature')
+    $null = Invoke-FlowGit $merged @('push', '--quiet', '-u', 'origin', 'feature')
+    $null = Invoke-FlowGit $mergedBare @('branch', '-D', 'feature')
+    $null = Invoke-FlowGit $merged @('fetch', '--quiet', '--prune')
+    $goneRun = Invoke-BackupFlow 'gone'
+    Assert-BackupTrue ($goneRun -match 'GitHub branch was deleted' -and $goneRun -notmatch 'No backup needed') 'Backup: a deleted GitHub branch is explained'
+    Assert-BackupEqual '' (Invoke-FlowGit $mergedBare @('branch', '--list', 'feature')) 'Backup: a deleted GitHub branch is not recreated'
+}
+finally {
+    Remove-Item -LiteralPath $flowRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 # ---------------------------------------------------------------------------

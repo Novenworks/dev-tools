@@ -371,6 +371,7 @@ Assert-DeployTrue ($reportJson -notmatch '(?i)token|authorization|bearer|secret'
 $script:MockGhRepositories = @{}
 $script:MockGhContents = @{}
 $script:MockGhFailures = @{}
+$script:MockDeploymentLookupError = ''
 $script:MockVercelProjects = @()
 $script:MockVercelDeployments = @()
 $script:MockApiCalls = @()
@@ -381,6 +382,7 @@ function Reset-MockServices {
     $script:MockGhRepositories = @{}
     $script:MockGhContents = @{}
     $script:MockGhFailures = @{}
+    $script:MockDeploymentLookupError = ''
     $script:MockVercelProjects = @()
     $script:MockVercelDeployments = @()
     $script:MockApiCalls = @()
@@ -491,6 +493,10 @@ function Invoke-VercelApi {
 
         $script:MockVercelProjects += $project
         return [pscustomobject]@{ Success = $true; Data = $project; Error = $null; AuthRequired = $false; RateLimited = $false; NotFound = $false; Conflict = $false; StatusCode = 200 }
+    }
+
+    if ($Method -eq 'GET' -and $Path -eq '/v6/deployments' -and $script:MockDeploymentLookupError) {
+        return [pscustomobject]@{ Success = $false; Data = $null; Error = $script:MockDeploymentLookupError; AuthRequired = $false; RateLimited = $true; NotFound = $false; Conflict = $false; StatusCode = 429 }
     }
 
     if ($Method -eq 'GET' -and $Path -eq '/v6/deployments') {
@@ -718,6 +724,80 @@ $multiOwnerConfig.githubOwners = @('Novenworks', 'Missing-Org')
 $multiOwnerAudit = Invoke-DeploymentAudit -ConfigObject $multiOwnerConfig -DeploymentConfig $deploymentConfig -Quiet
 Assert-DeployEqual 1 @($multiOwnerAudit.Candidates).Count 'Resilience: a failing owner does not stop the other owners'
 Assert-DeployTrue (@($multiOwnerAudit.Warnings).Count -ge 1) 'Resilience: the failing owner is recorded as a warning'
+
+# ---------------------------------------------------------------------------
+# A project that belongs to another repository is never used
+# ---------------------------------------------------------------------------
+
+function New-MockVercelProject {
+    param([string]$Id, [string]$Name, [string]$Org = '', [string]$Repo = '', [string]$Type = 'github')
+
+    $link = $null
+    if ($Org) { $link = [pscustomobject]@{ type = $Type; org = $Org; repo = $Repo; repoId = '1'; productionBranch = 'main' } }
+    return [pscustomobject]@{ id = $Id; name = $Name; link = $link; targets = $null }
+}
+
+Reset-MockServices
+Add-MockRepository -Name 'Shop-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_foreign' -Name 'shop-demo' -Org 'someone-else' -Repo 'shop-demo')
+$script:MockVercelDeployments = @([pscustomobject]@{ uid = 'dpl_foreign'; projectId = 'prj_foreign'; readyState = 'READY'; url = 'x.vercel.app'; target = 'production' })
+
+$foreignAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+$foreignCandidate = @($foreignAudit.Candidates)[0]
+Assert-DeployEqual 'LINKED_TO_OTHER_REPOSITORY' $foreignCandidate.Status 'Ownership: a same-named project linked to another repository is not READY'
+Assert-DeployEqual 'Other repository' (Get-DeploymentConnectionLabel -Candidate $foreignCandidate) 'Ownership: the report does not call it connected'
+
+$script:MockVercelDeployments = @()
+$null = Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Ownership: sync changes nothing on a project linked elsewhere'
+
+# The same rule holds if the project appears between the plan and the change.
+foreach ($case in @(
+        @{ Label = 'another repository'; Project = (New-MockVercelProject -Id 'prj_late' -Name 'shop-demo' -Org 'someone-else' -Repo 'shop-demo') },
+        @{ Label = 'the same name on GitLab'; Project = (New-MockVercelProject -Id 'prj_late' -Name 'shop-demo' -Org 'Novenworks' -Repo 'Shop-Demo' -Type 'gitlab') },
+        @{ Label = 'no repository'; Project = (New-MockVercelProject -Id 'prj_late' -Name 'shop-demo') }
+    )) {
+    Reset-MockServices
+    Add-MockRepository -Name 'Shop-Demo'
+    $lateAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+    $script:MockVercelProjects = @($case.Project)
+    $lateAction = Invoke-DeploymentCreateAction -Candidate @($lateAudit.Candidates)[0] -DeploymentConfig $deploymentConfig 6>$null
+    Assert-DeployEqual 'ACTION_FAILED' $lateAction.Status "Ownership: a late project linked to $($case.Label) is refused"
+    Assert-DeployEqual 0 (Get-MockMutatingCallCount) "Ownership: nothing is deployed to a project linked to $($case.Label)"
+}
+
+# ---------------------------------------------------------------------------
+# A failed deployment lookup is not the same as "never deployed"
+# ---------------------------------------------------------------------------
+
+Reset-MockServices
+Add-MockRepository -Name 'Live-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_live' -Name 'live-demo' -Org 'Novenworks' -Repo 'Live-Demo')
+$neverDeployedAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+Assert-DeployEqual 'NO_PRODUCTION_DEPLOYMENT' @($neverDeployedAudit.Candidates)[0].Status 'Lookup: a successful empty answer still means never deployed'
+
+$script:MockDeploymentLookupError = 'Vercel rate limit reached.'
+$lookupAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+$lookupCandidate = @($lookupAudit.Candidates)[0]
+Assert-DeployEqual 'UNKNOWN' $lookupCandidate.Status 'Lookup: a failed lookup is UNKNOWN'
+Assert-DeployEqual 'Vercel rate limit reached.' $lookupCandidate.Error 'Lookup: the reason is kept'
+$null = Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Lookup: sync does not deploy after a failed lookup'
+
+# The lookup fails after the plan was approved.
+$approvedPlan = New-DeploymentPlan -Candidates $neverDeployedAudit.Candidates
+$lateResults = @(Invoke-DeploymentSyncApply -Plan $approvedPlan -DeploymentConfig $deploymentConfig 6>$null)
+Assert-DeployEqual 'ACTION_FAILED' $lateResults[0].Status 'Lookup: a failed check during sync stops that project'
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Lookup: a failed check during sync starts no deployment'
+
+# A project DevTools just created keeps its CREATED status.
+Reset-MockServices
+Add-MockRepository -Name 'Fresh-Demo'
+$freshAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+$script:MockDeploymentLookupError = 'Vercel rate limit reached.'
+$freshAction = Invoke-DeploymentCreateAction -Candidate @($freshAudit.Candidates)[0] -DeploymentConfig $deploymentConfig 6>$null
+Assert-DeployEqual 'CREATED' $freshAction.Status 'Lookup: a new project is reported as created'
+Assert-DeployEqual 0 @($script:MockApiCalls | Where-Object { $_ -eq 'POST /v13/deployments' }).Count 'Lookup: no second deployment is started for a new project'
 
 # ---------------------------------------------------------------------------
 # Missing Vercel authentication

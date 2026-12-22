@@ -2,6 +2,22 @@
 
 All notable changes to DevTools are documented here.
 
+## Unreleased
+
+### Changed
+
+- `dev backup` lists the files it will save before asking
+- `dev backup` includes commits that were saved but never pushed, to GitHub or to the secondary remote
+- New deployment status `LINKED_TO_OTHER_REPOSITORY`
+
+### Fixed
+
+- `dev backup` no longer commits and pushes conflict markers, or commits while a merge, rebase, cherry-pick, revert, or bisect is unfinished, or while no branch is checked out
+- `dev backup` stops a repository whose new files look like secrets, such as a `.env` missing from `.gitignore`
+- `dev backup` no longer says "Backup complete" after a failed commit, and shows why Git failed
+- `dev deploy` no longer reports or deploys to a Vercel project that is connected to a different repository
+- `dev deploy` no longer treats a failed Vercel lookup as "never deployed"
+
 ## v0.5.0
 
 **Repository Intelligence**

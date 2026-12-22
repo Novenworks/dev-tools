@@ -152,6 +152,8 @@ Priority order:
 3. **A single, unambiguous normalized name match.**
 4. Anything else → `AMBIGUOUS_MATCH`, reported for you to resolve.
 
+A name or mapping match is only used when the project is connected to that same GitHub repository. A project connected to a different one is reported as `LINKED_TO_OTHER_REPOSITORY` and left alone, even if you mapped it.
+
 Name normalization lowercases, replaces spaces/underscores/dots with hyphens, collapses repeats, and trims:
 
 ```text
@@ -184,12 +186,13 @@ Definitive Git-integration matches are resolved first across the whole portfolio
 | `DEPLOYMENT_FAILED` | The last production deployment failed or was canceled. |
 | `DEPLOYMENT_BUILDING` | A production deployment is still building. |
 | `GIT_NOT_CONNECTED` | The Vercel project has no connected Git repository. |
+| `LINKED_TO_OTHER_REPOSITORY` | A Vercel project matched by name or mapping, but it is connected to a different repository. |
 | `PRODUCTION_BRANCH_MISMATCH` | Vercel deploys from a different branch than expected. |
 | `NOT_DEPLOYABLE` | No deployable web application detected. |
 | `SKIPPED` | Skipped by the eligibility rules. |
 | `AMBIGUOUS_MATCH` | More than one Vercel project could belong to this repository. |
 | `AUTH_REQUIRED` | Vercel authentication is needed before this can be checked. |
-| `UNKNOWN` | DevTools could not determine the state. |
+| `UNKNOWN` | DevTools could not determine the state, for example because a Vercel lookup failed. Nothing is deployed. |
 
 ---
 
@@ -302,6 +305,10 @@ Check the team slug in `config.json`, and confirm your token has access to that 
 ### `AMBIGUOUS_MATCH`
 
 Two or more Vercel projects could belong to one repository. Add a `projectMappings` entry, or connect the correct project to GitHub inside Vercel so the definitive Git-integration match applies.
+
+### `LINKED_TO_OTHER_REPOSITORY`
+
+The Vercel project with this name or mapping is connected to another repository, so DevTools will not deploy to it. If you renamed the repository on GitHub, reconnect it in the Vercel project settings. If a `projectMappings` entry points at the wrong project, correct it. If another repository simply uses the same project name, rename that project in Vercel or create yours there by hand.
 
 ### `PRODUCTION_BRANCH_MISMATCH`
 

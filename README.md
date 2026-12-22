@@ -228,7 +228,7 @@ If DevTools is on your PATH after running `install.ps1`, you can use `dev` inste
 | `self` | Manage DevTools itself (test, update, version, doctor, info, PATH) | `dev self` |
 | `deploy` | Deployment Manager for Vercel (optional) | `dev deploy audit` |
 
-**Backup safety:** Backup shows repositories with changes and asks for confirmation before committing or pushing. Nothing is committed or pushed without your approval.
+**Backup safety:** Backup lists the files it will save, plus commits that were never pushed, and asks for confirmation before committing or pushing. It skips repositories with conflicts, an unfinished merge or rebase, no current branch, or new files that look like secrets (such as `.env`), and says why. The secret check looks at file names only, so read the list before you confirm.
 
 ### Repository Intelligence
 
@@ -584,7 +584,7 @@ No. DevTools focuses on workspace management from the command line. GitHub Deskt
 Not yet. DevTools is built for Windows today. Cross-platform support is on the long-term roadmap.
 
 **Is backup safe?**  
-Yes. Backup shows what changed and asks for confirmation before committing or pushing.
+Yes. Backup lists the files and asks for confirmation before committing or pushing. Repositories that are not safe to back up are skipped with a reason.
 
 **Do I need Node.js?**  
 No. Node.js is optional. Doctor will tell you if it is missing.
