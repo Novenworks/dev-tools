@@ -934,6 +934,24 @@ try {
     Assert-Equal 'fetch --prune --quiet origin' ((Get-RepositoryFetchArguments -RemoteName 'origin') -join ' ') 'The shared fetch is a read-only fetch --prune'
 
     Write-TestPass 'The repository layer never invokes reset, stash, clean, force, or rebase'
+
+    # The same promise for all of DevTools, however Git is started: as a command, or as a list of arguments.
+    $neverAnywhere = @('reset', 'stash', 'clean', 'rebase', 'cherry-pick', 'revert', '--force', '--force-with-lease', '--hard')
+    $found = @()
+    $files = @(Get-ChildItem -Path (Join-Path $ProjectRoot 'lib'), (Join-Path $ProjectRoot 'commands') -Filter '*.ps1') + @(Get-Item -LiteralPath (Join-Path $ProjectRoot 'dev-core.ps1'))
+    foreach ($file in $files) {
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$null)
+        $lists = @($ast.FindAll({ param($node)
+                    $node -is [System.Management.Automation.Language.ArrayExpressionAst] -or
+                    $node -is [System.Management.Automation.Language.ArrayLiteralAst] -or
+                    ($node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'git') }, $true))
+        foreach ($list in $lists) {
+            foreach ($text in @($list.FindAll({ param($node) $node -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true))) {
+                if ($neverAnywhere -ccontains $text.Value) { $found += "$($file.Name):$($text.Extent.StartLineNumber) $($text.Value)" }
+            }
+        }
+    }
+    Assert-Equal '' (@($found | Select-Object -Unique) -join ', ') 'No part of DevTools runs reset, stash, clean, rebase, or a forced push'
 }
 catch {
     Write-TestFailure "Unhandled test error: $($_.Exception.Message)`n$($_.ScriptStackTrace)"
