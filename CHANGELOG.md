@@ -48,6 +48,10 @@ Commands, settings, and exit codes stay compatible until 2.0.
 - Claude Code opens in the project folder. It used to receive the folder path as a question
 - Setup and menus stop when input ends, such as in a script. They used to repeat forever
 - Open Project no longer prints its list twice
+- `dev backup` saves your message exactly as typed. Quotes in it could be read as Git options on Windows PowerShell 5.1
+- Accents in commit messages are shown correctly on Windows PowerShell 5.1
+- `dev self` without anything after it opens its menu
+- Project folders with brackets in their name are recognized
 - Moving between Home, the menu, and Quick Actions no longer stacks one inside another
 - `dev backup` no longer commits and pushes conflict markers, or commits while a merge, rebase, cherry-pick, revert, or bisect is unfinished, or while no branch is checked out
 - `dev backup` stops a repository whose new files look like secrets, such as a `.env` missing from `.gitignore`
