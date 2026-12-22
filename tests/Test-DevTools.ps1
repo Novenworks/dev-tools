@@ -71,7 +71,9 @@ Write-Host ''
 $requiredFiles = @(
     'dev-core.ps1'
     'dev.cmd'
+    'bin/dev'
     'install.ps1'
+    'install.sh'
     'config.example.json'
     'README.md'
     'CHANGELOG.md'
@@ -378,7 +380,7 @@ if (Test-Path -LiteralPath $installationDocPath) {
 }
 
 # Verify main commands are loadable (syntax-only via AST on command scripts)
-$mainCommands = @('home', 'menu', 'configure', 'settings', 'doctor', 'clone', 'update', 'sync', 'status', 'repos', 'backup', 'open', 'help', 'quick', 'recent', 'info', 'test', 'self', 'deploy')
+$mainCommands = @('home', 'menu', 'configure', 'settings', 'doctor', 'clone', 'update', 'sync', 'status', 'repos', 'backup', 'open', 'help', 'quick', 'recent', 'info', 'test', 'self', 'deploy', 'inventory', 'favorites', 'workspace', 'start', 'summary', 'plugins', 'profile', 'publish')
 
 foreach ($commandName in $mainCommands) {
     $commandPath = Join-Path $ProjectRoot "commands\$commandName.ps1"
@@ -496,6 +498,24 @@ if (Test-Path -LiteralPath $coreTestScript) {
 }
 else {
     Write-TestFailure 'Core tests missing: tests/Test-Core.ps1'
+}
+
+# Favorites, profiles, workspaces, start, publish, summary, plugins, first run, install.
+$workspaceTestScript = Join-Path $ProjectRoot 'tests\Test-Workspace.ps1'
+
+if (Test-Path -LiteralPath $workspaceTestScript) {
+    Write-Host ''
+    & $childRunner -NoProfile -ExecutionPolicy Bypass -File $workspaceTestScript
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-TestPass 'Workspace tests passed'
+    }
+    else {
+        Write-TestFailure "Workspace tests failed (exit code $LASTEXITCODE)"
+    }
+}
+else {
+    Write-TestFailure 'Workspace tests missing: tests/Test-Workspace.ps1'
 }
 
 # Optional development tools (does not affect pass/fail)
