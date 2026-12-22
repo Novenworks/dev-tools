@@ -12,6 +12,7 @@ concurrency:
 jobs:
   validate:
     name: Validate DevTools
+    timeout-minutes: 12
     runs-on: windows-latest
 
     steps:
@@ -25,6 +26,7 @@ jobs:
   # dev.cmd starts Windows PowerShell 5.1, so this is the version people really run.
   validate-windows-powershell:
     name: Validate DevTools (Windows PowerShell 5.1)
+    timeout-minutes: 12
     runs-on: windows-latest
 
     steps:
@@ -37,6 +39,7 @@ jobs:
 
   validate-unix:
     name: Validate DevTools (${{ matrix.os }})
+    timeout-minutes: 12
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -54,6 +57,7 @@ jobs:
   # Builds the release zip and uses it like a new user would.
   clean-install:
     name: Clean install (${{ matrix.os }}, ${{ matrix.shell }})
+    timeout-minutes: 12
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -82,6 +86,7 @@ jobs:
 
   large-workspace:
     name: 300 repositories (Windows PowerShell 5.1)
+    timeout-minutes: 12
     runs-on: windows-latest
 
     steps:

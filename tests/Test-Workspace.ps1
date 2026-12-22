@@ -58,6 +58,28 @@ function New-TestProject {
     return [pscustomobject]@{ Name = $Name; FullName = $path; IsGit = [bool]$Git }
 }
 
+function Invoke-DevToolsProcess {
+    <#
+    .SYNOPSIS
+        Runs DevTools in its own process with typed answers. A process that hangs is stopped and fails.
+    #>
+    param([string[]]$Arguments = @(), [string[]]$Answers = @(''))
+
+    $files = @{}
+    foreach ($name in @('in', 'out', 'err')) { $files[$name] = Join-Path $testRoot "process-$name.txt" }
+    [System.IO.File]::WriteAllText($files['in'], (($Answers -join "`n") + "`n"))
+    $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $DevToolsRoot 'dev-core.ps1')`"") + $Arguments
+    $process = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $all -NoNewWindow -PassThru `
+        -RedirectStandardInput $files['in'] -RedirectStandardOutput $files['out'] -RedirectStandardError $files['err']
+    $null = $process.Handle # Without this, Windows PowerShell loses the exit code.
+
+    $finished = $process.WaitForExit(60000)
+    if (-not $finished) { $process.Kill(); $process.WaitForExit() }
+    $text = "$(Get-Content -LiteralPath $files['out'] -Raw)$(Get-Content -LiteralPath $files['err'] -Raw)"
+    if (-not $finished) { Write-Host "Stopped after 60 seconds: dev $Arguments`n$($text.Substring([Math]::Max(0, $text.Length - 1500)))" }
+    return [pscustomobject]@{ Code = $(if ($finished) { $process.ExitCode } else { -1 }); Text = $text }
+}
+
 # Prompts are answered from a queue. Running out fails loudly instead of waiting.
 $script:answers = New-Object System.Collections.Queue
 function Set-Answers { param([object[]]$Values) $script:answers.Clear(); foreach ($value in $Values) { $script:answers.Enqueue($value) } }
@@ -352,26 +374,24 @@ try {
     Remove-Item -LiteralPath (Get-DevToolsConfigPath)
     Assert-Equal (Get-DefaultWorkspacePath) (Get-DefaultDevToolsConfig).workspacePath 'First run: the suggested folder fits this system'
 
-    $runner = (Get-Process -Id $PID).Path
-    $core = Join-Path $DevToolsRoot 'dev-core.ps1'
     # Setup, then Home, Menu, Home, Menu, Quick, Menu, Exit. Home needs a sign-in here, so 2 is the menu.
     $env:GH_TOKEN = ''
     $env:GITHUB_TOKEN = ''
     $env:GH_CONFIG_DIR = Join-Path $testRoot 'gh'
-    $setup = @($workspace, 'acme', 'code', '', 'y', '', '2', '1', '2', '2', '9', '23') -join "`n"
-    $screens = $setup | & $runner -NoProfile -ExecutionPolicy Bypass -File $core 2>&1 | Out-String
-    Assert-True ($LASTEXITCODE -eq 0 -and $screens -match 'Setup Wizard' -and $screens -match 'Almost Ready|Ready to Build' -and $screens -match 'Quick Actions') 'First run: setup leads to Home, and screens lead to each other'
+    $run = Invoke-DevToolsProcess -Answers @($workspace, 'acme', 'code', '', 'y', '', '2', '1', '2', '2', '9', '23')
+    $screens = $run.Text
+    Assert-True ($run.Code -eq 0 -and $screens -match 'Setup Wizard' -and $screens -match 'Almost Ready|Ready to Build' -and $screens -match 'Quick Actions') 'First run: setup leads to Home, and screens lead to each other'
     Assert-Equal 'acme' (@((Get-DevToolsConfig).githubOwners) -join ',') 'First run: the answers are saved'
 
     foreach ($screen in @('menu', 'configure')) {
-        $output = '' | & $runner -NoProfile -ExecutionPolicy Bypass -File $core $screen 2>&1 | Out-String
-        Assert-True ($LASTEXITCODE -eq 1 -and $output -match 'no more input') "Screens: $screen stops when input ends"
+        $run = Invoke-DevToolsProcess -Arguments @($screen)
+        Assert-True ($run.Code -eq 1 -and $run.Text -match 'no more input') "Screens: $screen stops when input ends"
     }
 
-    $output = '' | & $runner -NoProfile -ExecutionPolicy Bypass -File $core 'not-a-command' 2>&1 | Out-String
-    Assert-True ($LASTEXITCODE -eq 1 -and $output -match 'Unknown command') 'Commands: an unknown name is explained'
-    $output = '' | & $runner -NoProfile -ExecutionPolicy Bypass -File $core 'open' 'site' '--with' 2>&1 | Out-String
-    Assert-True ($LASTEXITCODE -eq 1 -and $output -match 'Usage: dev open') 'Commands: options reach the command'
+    $run = Invoke-DevToolsProcess -Arguments @('not-a-command')
+    Assert-True ($run.Code -eq 1 -and $run.Text -match 'Unknown command') 'Commands: an unknown name is explained'
+    $run = Invoke-DevToolsProcess -Arguments @('open', 'site', '--with')
+    Assert-True ($run.Code -eq 1 -and $run.Text -match 'Usage: dev open') 'Commands: options reach the command'
 
     # -----------------------------------------------------------------------
     # Installation checks. PATH itself is never changed here.

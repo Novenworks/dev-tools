@@ -40,10 +40,10 @@ foreach ($item in @('lib', 'commands', 'examples', 'dev.cmd', 'dev-core.ps1', 'c
 
 $corePath = Join-Path $tool 'dev-core.ps1'
 $core = Get-Content -LiteralPath $corePath -Raw
-$anchor = 'if ($Prompt) { return ('
+$anchor = '$answer = if ($Prompt) { '
 if (-not $core.Contains($anchor)) { throw 'dev-core.ps1 changed. Update tools/Capture-Screens.ps1.' }
-$core = $core.Replace($anchor, 'if ($Prompt) { Write-Host "${Prompt}: "; return (')
-$core = $core.Replace('$script:ReadsAfterEnd = 0', "function Clear-Host { Write-Host '<<CLEAR>>' }`n`$script:ReadsAfterEnd = 0")
+$core = $core.Replace($anchor, '$answer = if ($Prompt) { Write-Host "${Prompt}: "; ')
+$core = $core.Replace('$script:BlankReads = 0', "function Clear-Host { Write-Host '<<CLEAR>>' }`n`$script:BlankReads = 0")
 Set-Content -LiteralPath $corePath -Value $core -Encoding UTF8
 
 # A small workspace where every state comes from real Git history.
