@@ -87,6 +87,8 @@ If `pwsh` is unavailable, use:
 powershell -ExecutionPolicy Bypass -File ./tests/Test-DevTools.ps1
 ```
 
+GitHub Actions runs the tests in both PowerShell 7 and Windows PowerShell 5.1. Do not put `[skip ci]` in a commit message or pull request title when code or tests changed: it skips both runs.
+
 ## Code guidelines
 
 - Keep the product voice calm and beginner-friendly.

@@ -420,9 +420,8 @@ catch {
 # throwaway Git fixtures in a temporary folder.
 $repoTestScript = Join-Path $ProjectRoot 'tests\Test-Repos.ps1'
 
-$childRunner = 'powershell.exe'
-$pwshForChildren = Get-Command pwsh -ErrorAction SilentlyContinue
-if ($pwshForChildren) { $childRunner = $pwshForChildren.Source }
+# Use the PowerShell that runs this file, so a 5.1 run really tests 5.1.
+$childRunner = (Get-Process -Id $PID).Path
 
 if (Test-Path -LiteralPath $repoTestScript) {
     Write-Host ''
@@ -466,12 +465,8 @@ else {
 $backupTestScript = Join-Path $ProjectRoot 'tests\Test-Backup.ps1'
 
 if (Test-Path -LiteralPath $backupTestScript) {
-    $backupRunner = 'powershell.exe'
-    $pwshCommand = Get-Command pwsh -ErrorAction SilentlyContinue
-    if ($pwshCommand) { $backupRunner = $pwshCommand.Source }
-
     Write-Host ''
-    & $backupRunner -NoProfile -ExecutionPolicy Bypass -File $backupTestScript
+    & $childRunner -NoProfile -ExecutionPolicy Bypass -File $backupTestScript
     $backupExitCode = $LASTEXITCODE
 
     if ($backupExitCode -eq 0) {

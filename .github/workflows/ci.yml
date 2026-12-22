@@ -21,3 +21,16 @@ jobs:
       - name: Run DevTools tests
         shell: pwsh
         run: ./tests/Test-DevTools.ps1
+
+  # dev.cmd starts Windows PowerShell 5.1, so this is the version people really run.
+  validate-windows-powershell:
+    name: Validate DevTools (Windows PowerShell 5.1)
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run DevTools tests
+        shell: powershell
+        run: ./tests/Test-DevTools.ps1
