@@ -118,6 +118,11 @@ At the time of writing, DevTools includes:
 - Open project with partial name search (`open`, `open <name>`)
 - Recent Projects (`recent`) — local history, shown on Home when available
 - Project Info (`info`, `info <name>`) — Git metadata, inferred stack, quick actions
+- Favorites (`favorites`), project profiles (`profile`, `.devtools.json`), and named workspaces (`workspace`)
+- `start` — editor, dev server, docs, and named workflows, with approval for commands that come from a project
+- `publish` — guided commit, repository creation, upload, and pull request
+- `summary` — recent work from local Git history, with an optional Claude Code version that asks first
+- `plugins` — optional commands, off until enabled ([docs/plugins.md](docs/plugins.md))
 
 **Deployments (optional)**
 
@@ -141,7 +146,7 @@ DevTools dogfoods itself through `dev self` and `dev test`.
 
 **Commands (entry point: `dev` / `dev.cmd`)**
 
-`home`, `menu`, `quick`, `recent`, `info`, `repos`, `test`, `self`, `configure`, `settings`, `doctor`, `clone`, `sync`, `update`, `status`, `backup`, `open`, `deploy`, `help`
+`home`, `menu`, `quick`, `recent`, `info`, `repos`, `test`, `self`, `configure`, `settings`, `doctor`, `clone`, `sync`, `update`, `status`, `backup`, `inventory`, `open`, `favorites`, `start`, `profile`, `summary`, `publish`, `workspace`, `plugins`, `deploy`, `help`
 
 `dev update` is preserved as an alias for `dev sync`. Do not break it.
 
@@ -163,7 +168,6 @@ DevTools is intentionally **not**:
 - a deployment platform (DevTools *manages* deployments on Vercel; it never becomes a host or build system of its own)
 - a cloud service
 - a project management application
-- cross-platform (today — Windows only)
 
 Maintain a focused scope.
 
@@ -216,11 +220,9 @@ validation against very large workspaces.
 
 - README screenshots
 - Clean Windows install test
-- Installer polish
 - Sync performance validation at ~300 repositories
-- Edge-case fixes
 
-Potential work: favorites, project profiles, workspace profiles, project launch workflows, self-update improvements, guided publish workflow.
+Status of every item: [docs/completion-checklist.md](docs/completion-checklist.md).
 
 ### v1.0 — Stable Public Release
 
@@ -268,6 +270,15 @@ VERSION                    Single source for version string
 | `projects.ps1` | Workspace project list, search, open-with-editor |
 | `recent.ps1` | Recent project storage and pickers |
 | `project-info.ps1` | Project inspection, stack detection, info actions |
+| `platform.ps1` | Differences between Windows, macOS, and Linux: opening files, terminals, package commands |
+| `local-data.ps1` | Personal data files in `config/` |
+| `favorites.ps1` | Favorite projects |
+| `project-settings.ps1` | `.devtools.json` and personal project profiles |
+| `workflows.ps1` | `dev start`, dev server detection, approval of project commands |
+| `workspaces.ps1` | Named workspaces |
+| `publish.ps1` | Guided commit, repository creation, upload, and pull request |
+| `summary.ps1` | Project summaries, with an optional Claude Code step |
+| `plugins.ps1` | Plugin checks, approval, and execution |
 | `test.ps1` | Automated test runner wrapper and optional-tool reports |
 | `self.ps1` | User PATH install, uninstall, and diagnostics |
 | `deploy-config.ps1` | Deployment settings, name normalization, eligibility rules (pure) |
@@ -290,7 +301,7 @@ VERSION                    Single source for version string
 - Prefer Git plumbing (`rev-parse`, `status --porcelain=v2`, `for-each-ref`, `symbolic-ref`, `rev-list`) over parsing localized Git prose.
 - DevTools must never automatically run `reset`, `clean`, `stash`, any force operation, conflict resolution, merges or rebases of diverged history, commits, pushes, branch switches that risk local work, or deletion of unmerged branches. When uncertain: skip and explain.
 - Never store credentials in tracked files. Deployment credentials come from the environment.
-- Do not build a provider plugin framework. Vercel is the supported provider today.
+- Do not build a provider plugin framework. Vercel is the supported provider today. Command plugins (`plugins.ps1`) are separate and add commands only.
 - Do not rewrite `dev-core.ps1` into a monolith.
 - Do not add a root-level `dev.ps1` — PowerShell may prefer it over `dev.cmd` on PATH.
 
@@ -299,7 +310,7 @@ VERSION                    Single source for version string
 | File | Purpose | Committed |
 | --- | --- | --- |
 | `config.json` | User settings | No (gitignored) |
-| `config/recent-projects.json` | Recent project history | No (gitignored) |
+| `config/` | Recent projects, favorites, profiles, approvals, plugins | No (gitignored) |
 | `reports/deployments/latest.json` | Latest deployment report | No (gitignored) |
 | `reports/repositories/latest.json` | Latest repository diagnostic report | No (gitignored) |
 | `reports/repositories/latest.txt` | Pasteable repository diagnostic report | No (gitignored) |
@@ -326,6 +337,8 @@ Each document has a single responsibility.
 | `docs/faq.md` | Users | Common questions |
 | `docs/architecture.md` | Contributors | High-level structure |
 | `docs/deployments.md` | Users | Deployment Manager guide |
+| `docs/plugins.md` | Users | Plugin interface |
+| `docs/completion-checklist.md` | Maintainers | Status of every requirement, and handoff |
 | `docs/testing.md` | Maintainers | Automated and smoke testing overview |
 | `docs/commands.md` (Repository Intelligence) | Users | Sync, health, repair, cleanup, reports |
 | `docs/testing/` | Maintainers | Smoke test process |
@@ -395,14 +408,11 @@ If not, add a GitHub Issue to the backlog instead of expanding the current miles
 **Medium**
 
 - Parallel inspection, only if the sequential inspect phase (about 5 git calls per repository) becomes the dominant cost now that fetching is parallel
-- Favorites, project profiles, workspace profiles, launch workflows
 - Polish Recent Projects, Project Info, and Quick Actions based on feedback
 
 **Lower**
 
 - Themes
-- Plugin system
-- Cross-platform exploration
 
 ---
 
@@ -448,6 +458,9 @@ Significant decisions (append new entries; do not delete history).
 | — | **Branch deletion requires proof of merge** | `git branch -d` only, never `-D`; stale is not the same as safe. |
 | — | **Only the fetch phase is parallel; inspection and mutation stay single-threaded** | `git fetch --prune` is read-only and network-bound, so it parallelizes safely and is where the time goes. Keeping classification and fast-forward sequential means concurrency changes speed but never decisions. |
 | — | **Runspace pool rather than `ForEach-Object -Parallel`** | DevTools supports Windows PowerShell 5.1, where `-Parallel` does not exist. The parallel scriptblock calls git directly, so no module state is copied into runspaces and the parallel path cannot drift from the sequential one. |
+| 2026-12 | **Commands from a project need approval, per exact command and folder** | `.devtools.json` and `package.json` arrive with a clone. Showing the command once is cheap; running an unknown one is not. |
+| 2026-12 | **Plugins are plain scripts that are off by default and hashed** | They have full permissions, so consent has to be explicit and has to end when the code changes. |
+| 2026-12 | **macOS and Linux are supported through PowerShell 7** | The code was already portable except for opening files, terminals, and PATH, which now live in `platform.ps1`. Windows stays first. |
 
 ---
 

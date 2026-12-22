@@ -1,6 +1,6 @@
 ShowCommandScreen -Heading 'Welcome to DevTools' -Description @(
     'DevTools helps you manage your development workspace from one place.'
-    'Built for developers who want a calm, menu-first way to work with GitHub projects on Windows.'
+    'Built for developers who want a calm, menu-first way to work with GitHub projects.'
 )
 
 ShowSection -Label 'What is DevTools?'
@@ -46,6 +46,26 @@ ShowInfo 'When opening a project, search by partial name.'
 ShowInfo 'Example: search "walk" to find WalkReplay and similar folders.'
 ShowInfo 'Run: dev open walkreplay'
 
+ShowSection -Label 'Start, favorites, and profiles'
+ShowInfo 'Run: dev start walkreplay            (editor, dev server, docs)'
+ShowInfo 'Run: dev favorites add walkreplay'
+ShowInfo 'Run: dev profile walkreplay          (editor, dev server, docs, notes)'
+ShowInfo 'Run: dev open walkreplay --with code'
+ShowInfo 'Run: dev summary walkreplay          (recent and unfinished work)'
+
+ShowSection -Label 'Publish'
+ShowInfo 'Take a project online: commit, create a repository, upload, pull request.'
+ShowInfo 'It asks before every step. New repositories are private unless you choose public.'
+ShowInfo 'Run: dev publish walkreplay'
+
+ShowSection -Label 'Workspaces'
+ShowInfo 'Switch between folders, such as client work and personal projects.'
+ShowInfo 'Run: dev workspace'
+
+ShowSection -Label 'Plugins'
+ShowInfo 'Add your own commands. See docs/plugins.md.'
+ShowInfo 'Run: dev plugins'
+
 ShowSection -Label 'Deployment Manager'
 ShowInfo 'Find every website you have on GitHub and compare it with Vercel.'
 ShowInfo 'Run: dev deploy audit    (read-only)'
@@ -77,6 +97,9 @@ ShowInfo 'dev update'
 ShowInfo 'dev repos'
 ShowInfo 'dev clone'
 ShowInfo 'dev open'
+ShowInfo 'dev start'
+ShowInfo 'dev favorites'
+ShowInfo 'dev publish'
 ShowInfo 'dev deploy'
 
 ShowSection -Label 'Need more help?'

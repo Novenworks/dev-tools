@@ -47,22 +47,20 @@ Public summary of DevTools milestones. Detailed issue tracking lives in GitHub I
 
 **Focus:** Polish and reliability before expanding scope.
 
+**Done:**
+
+- Favorites, project profiles, `.devtools.json`, and workspaces
+- `dev start` with dev server detection
+- Guided publish
+- Safer installer and self-update
+- First-run and navigation fixes
+- Progress for clone and backup
+
 **Remaining:**
 
 - README screenshots
 - Clean Windows install test
-- Installer polish
 - Real-world validation against very large workspaces
-- Edge-case fixes from early user feedback
-
-**Potential:**
-
-- Favorites
-- Project profiles
-- Workspace profiles
-- Project launch workflows
-- Self-update improvements
-- Guided publish workflow
 
 ---
 
@@ -81,9 +79,8 @@ Public summary of DevTools milestones. Detailed issue tracking lives in GitHub I
 
 ## Future ideas
 
-- Plugin system
-- Cross-platform support
-- AI-assisted project summaries
-- Dev server launch support
+- Landing page
 
-See [`.github/ISSUES_TO_CREATE.md`](../.github/ISSUES_TO_CREATE.md) for issue drafts.
+Shipped early: plugins, macOS and Linux support, project summaries, and dev server launch.
+
+See [completion-checklist.md](completion-checklist.md) for the status of every item, and [`.github/ISSUES_TO_CREATE.md`](../.github/ISSUES_TO_CREATE.md) for issue drafts.

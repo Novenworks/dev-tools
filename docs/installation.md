@@ -1,6 +1,6 @@
 # Installing DevTools
 
-DevTools can run directly from a cloned folder or be added to your user PATH so you can type `dev` from any PowerShell window.
+DevTools can run directly from a cloned folder or be added to your user PATH so you can type `dev` from any terminal.
 
 For a quick overview, see the [README](../README.md).
 
@@ -23,20 +23,34 @@ dev
 The installer:
 
 1. Detects the DevTools root from the script location
-2. Verifies `dev.cmd` and `dev-core.ps1` exist
-3. Creates `config.json` from `config.example.json` when needed
-4. Adds the DevTools root to your **User** PATH only
+2. Checks that the folder is complete, and stops without changing anything when it is not
+3. Warns about every other `dev` command it finds
+4. Adds the DevTools root to your **User** PATH only, and leaves your other entries exactly as they are
 5. Never modifies the system (Machine) PATH
 6. Does not require admin privileges
-7. Warns if another `dev` command appears earlier on PATH
-8. Runs a lightweight post-install validation
+7. Starts `dev` once to check that it works, and reports success only when every check passes
+
+It does not create `config.json`. The guided setup does that the first time you run `dev`.
+
+---
+
+## macOS and Linux
+
+Install [PowerShell 7](https://aka.ms/powershell) and Git, then:
+
+```bash
+git clone https://github.com/Novenworks/dev-tools.git
+cd dev-tools
+sh install.sh
+```
+
+This links `~/.local/bin/dev` to the DevTools folder. If that folder is not on your PATH, the installer prints the line to add to your shell profile. An existing `dev` that is not DevTools is never replaced.
 
 ---
 
 ## Requirements
 
-- Windows
-- PowerShell 5.1 or later
+- Windows with PowerShell 5.1 or later, or macOS or Linux with PowerShell 7
 - Git and GitHub CLI (for full workspace features)
 
 ---
@@ -93,21 +107,22 @@ dev
 1. Detects the DevTools installation root from the running script location
 2. Verifies `dev.cmd` and `dev-core.ps1` exist
 3. Checks whether that folder is already on your **User** PATH
-4. Refuses to modify PATH if another `dev` command is already resolved in the current session
+4. Asks before continuing when another `dev` command exists
 5. Adds the folder to your **User** PATH if needed
 6. Never modifies the system (Machine) PATH
+7. Runs the same checks as `install.ps1`
 
 ### Already installed
 
 If DevTools is already on your user PATH, you will see:
 
 ```text
-DevTools is already available on your PATH.
+DevTools is already installed for your user account.
 ```
 
 ### Another `dev` command on PATH
 
-If a different `dev` command already exists elsewhere, `dev self install` will warn you and **will not** change your PATH until the conflict is resolved.
+If a different `dev` command already exists elsewhere, `dev self install` shows it and asks whether to continue.
 
 The standalone `install.ps1` script warns about conflicts but still adds DevTools to your user PATH.
 
@@ -116,6 +131,26 @@ Check details with:
 ```powershell
 dev self path
 ```
+
+---
+
+## Update
+
+```powershell
+dev self update
+```
+
+DevTools shows your version, the latest version, and what changed, then asks. It refuses to update a copy with local changes.
+
+### Go back to an earlier version
+
+After an update, DevTools prints the exact command for your copy. It looks like this:
+
+```powershell
+git -C "C:\path\to\dev-tools" reset --keep <previous-commit>
+```
+
+`--keep` stops instead of overwriting local changes. Your settings are not part of Git, so they stay.
 
 ---
 

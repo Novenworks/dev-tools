@@ -4,7 +4,27 @@ All notable changes to DevTools are documented here.
 
 ## Unreleased
 
+### Added
+
+- `dev favorites`: pin projects
+- `dev profile` and `.devtools.json`: an editor, dev server, docs, notes, and start steps per project
+- `dev start`: open the editor, dev server, and docs of a project. Commands that come from a project need your approval
+- `dev workspace`: switch between saved folders, owners, and editors
+- `dev publish`: commit, create a private repository, upload, and open a pull request, with a question before each step
+- `dev summary`: recent work and unfinished changes. `--ai` writes it as text with Claude Code, after asking
+- `dev plugins`: add your own commands. See `docs/plugins.md`
+- `dev open <name> --with <editor>`
+- macOS and Linux support with PowerShell 7 (`install.sh`)
+- `dev self update --check` and `--yes`
+
 ### Changed
+
+- `dev self update` shows both versions and what changed, asks first, and explains how to go back. Scripts that relied on it not asking need `--yes`
+- `dev self install` asks when another `dev` command exists, instead of refusing
+- `dev clone` and `dev backup` show overall progress and hide raw Git output unless something fails
+- `dev open` with an exact project name opens it without asking, even when longer names also match
+- Failed `dev self`, `dev test`, `dev deploy`, and `dev open` commands now return a failing exit code. They returned 0 before
+- Main Menu has 23 options. 1 to 14 are unchanged
 
 - `dev backup` lists the files it will save before asking
 - `dev backup` includes commits that were saved but never pushed, to GitHub or to the secondary remote
@@ -15,6 +35,11 @@ All notable changes to DevTools are documented here.
 
 ### Fixed
 
+- Setup now runs after a normal install. The installer created `config.json` itself, so the wizard was skipped
+- The installer keeps PATH entries such as `%USERPROFILE%\bin` as written. It used to replace them with a fixed folder
+- The installer no longer reports success when one of its checks failed
+- Claude Code opens in the project folder. It used to receive the folder path as a question
+- Moving between Home, the menu, and Quick Actions no longer stacks one inside another
 - `dev backup` no longer commits and pushes conflict markers, or commits while a merge, rebase, cherry-pick, revert, or bisect is unfinished, or while no branch is checked out
 - `dev backup` stops a repository whose new files look like secrets, such as a `.env` missing from `.gitignore`
 - `dev backup` no longer says "Backup complete" after a failed commit, and shows why Git failed

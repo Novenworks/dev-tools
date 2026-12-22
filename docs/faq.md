@@ -7,13 +7,13 @@ Common questions about DevTools. For installation, see [installation.md](install
 ## General
 
 **What is DevTools?**  
-A Windows PowerShell CLI for managing local GitHub workspaces — clone, update, check status, open projects, and back up changes from one menu.
+A PowerShell CLI for managing local GitHub workspaces — clone, update, check status, open projects, and back up changes from one menu.
 
 **Who is it for?**  
-Developers, freelancers, students, and builders who work across multiple repositories on Windows.
+Developers, freelancers, students, and builders who work across multiple repositories.
 
 **What version is current?**  
-See the `VERSION` file in the repository (currently v0.4.0).
+See the `VERSION` file in the repository.
 
 ---
 
@@ -46,7 +46,13 @@ No. DevTools wraps common Git and GitHub CLI workflows. You still use Git undern
 Yes, when you are signed in to GitHub CLI with access.
 
 **Does it work on macOS or Linux?**  
-Not yet. DevTools is Windows-first today.
+Yes, with PowerShell 7. See [installation.md](installation.md#macos-and-linux). Windows comes first.
+
+**What is the difference between backup and publish?**  
+Backup saves unfinished work in all your repositories at once, with one shared message. Publish takes one project online with a message you write, creates the repository if needed, and can open a pull request.
+
+**Why does `dev start` ask before running a command?**  
+The command comes from the project, and a project you cloned could contain anything. DevTools shows it once, remembers your answer, and asks again only if the command changes.
 
 **Is backup safe?**  
 Yes. Backup lists the files and asks for confirmation before committing or pushing. Repositories that are not safe to back up are skipped with a reason.

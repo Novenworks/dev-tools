@@ -30,6 +30,7 @@ powershell -ExecutionPolicy Bypass -File ./tests/Test-DevTools.ps1
 - The Deployment Manager suite (`tests/Test-Deploy.ps1`)
 - The backup suite (`tests/Test-Backup.ps1`)
 - Configuration recovery, clone, self-update, and Home (`tests/Test-Core.ps1`)
+- Favorites, profiles, workspaces, start, publish, summary, plugins, first run, and install (`tests/Test-Workspace.ps1`)
 
 ---
 

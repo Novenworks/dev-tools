@@ -9,8 +9,9 @@ Overview of how DevTools is structured. For maintainer detail, see [PROJECT_CONT
 | File | Role |
 | --- | --- |
 | `dev.cmd` | Public global launcher on PATH |
+| `bin/dev` | The same launcher for macOS and Linux |
 | `dev-core.ps1` | Real PowerShell entrypoint (loaded via `dev.cmd` with execution policy bypass) |
-| `install.ps1` | Recommended installer for user PATH setup |
+| `install.ps1`, `install.sh` | Recommended installers for user PATH setup |
 
 There is no root-level `dev.ps1`. This avoids PowerShell preferring `.ps1` over `.cmd` on PATH.
 
@@ -19,12 +20,14 @@ There is no root-level `dev.ps1`. This avoids PowerShell preferring `.ps1` over 
 ## Repository layout
 
 ```text
-dev.cmd / dev-core.ps1     Launchers
-install.ps1                Installer
+dev.cmd, bin/dev           Launchers
+dev-core.ps1               Entry point
+install.ps1, install.sh    Installers
 
 commands/                  Thin command wrappers
 lib/                       Shared business logic
 docs/                      User documentation
+examples/                  Example plugin
 tests/                     Automated validation
 .github/                   CI and issue templates
 config/                    Local runtime data (gitignored)
@@ -45,6 +48,10 @@ VERSION                    Single source for version string
 - Bulk repository updates are fast-forward only. Unsafe states are classified and reported, never automatically modified.
 - Only the read-only fetch phase runs in parallel. Inspection, classification and mutation stay single-threaded, so concurrency can change sync speed but never its decisions.
 - User config stays local and gitignored.
+- `.devtools.json` and `package.json` come from other people, so they are untrusted. Commands in them run only through `Confirm-ProjectCommand`.
+- Plugins extend commands, not internals. `$Context` is their whole interface, and built-in commands always win.
+- Home, Menu, and Quick Actions set `$script:NextScreen` and return. They never call each other.
+- Anything that differs between systems goes in `platform.ps1`.
 - Deployment `audit`, `plan`, `verify`, and `status` are read-only. Only `sync` mutates, and only after confirmation.
 - Redundant backup pushes to a literal `backup` git remote only. DevTools never stores a second host's credentials, and `dev backup setup` never creates the destination repository or contacts a provider API — the repo must already exist.
 - Credentials come from the environment, never from tracked files.
@@ -70,6 +77,15 @@ VERSION                    Single source for version string
 | `projects.ps1` | Project search and open |
 | `recent.ps1` | Recent project history |
 | `project-info.ps1` | Project inspection |
+| `platform.ps1` | Differences between Windows, macOS, and Linux: opening files, terminals, package commands |
+| `local-data.ps1` | Personal data files in `config/` |
+| `favorites.ps1` | Favorite projects |
+| `project-settings.ps1` | `.devtools.json` and personal project profiles |
+| `workflows.ps1` | `dev start`, dev server detection, approval of project commands |
+| `workspaces.ps1` | Named workspaces |
+| `publish.ps1` | Guided commit, repository creation, upload, and pull request |
+| `summary.ps1` | Project summaries, with an optional Claude Code step |
+| `plugins.ps1` | Plugin checks, approval, and execution |
 | `test.ps1` | Test runner wrapper |
 | `self.ps1` | DevTools self-management |
 | `deploy-config.ps1` | Deployment settings, name normalization, eligibility rules |

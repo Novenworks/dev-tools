@@ -43,15 +43,9 @@ DevTools uses GitHub milestones to group related work. Create these milestones m
 
 - Add README screenshots
 - Test clean Windows install flow
-- Installer polish
 - Validate sync performance against a ~300-repository workspace
-- Onboarding edge-case fixes
-- Add favorite projects
-- Add project profiles
-- Add workspace profiles
-- Add project launch workflows
-- Self-update improvements
-- Guided publish workflow
+
+**Done:** installer polish, onboarding fixes, favorites, project profiles, workspace profiles, launch workflows, self-update, guided publish. See [docs/completion-checklist.md](../docs/completion-checklist.md).
 
 ---
 
@@ -71,10 +65,6 @@ DevTools uses GitHub milestones to group related work. Create these milestones m
 
 ## Future Ideas
 
-- AI project summaries
-- Launch dev server automatically
-- `.devtools.json` project profiles
-- Cross-platform support
 - Website landing page
 
 See `.github/ISSUES_TO_CREATE.md` for copy-paste issue drafts.

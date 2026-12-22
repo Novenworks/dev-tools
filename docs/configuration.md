@@ -2,7 +2,7 @@
 
 DevTools stores settings in `config.json` at the installation root. This file is local and gitignored.
 
-On first run, DevTools creates `config.json` from `config.example.json`.
+The first time you run `dev`, a guided setup creates it.
 
 ---
 
@@ -18,6 +18,58 @@ On first run, DevTools creates `config.json` from `config.example.json`.
 | `syncConcurrency` | How many repositories `dev sync` refreshes at once (default 8, range 1-32, 1 = sequential) |
 | `deployments` | Deployment Manager settings (optional) | see below |
 | `backup` | Secondary backup remote settings (optional) | see below |
+| `workspaceProfiles`, `activeWorkspace` | Saved workspaces. Managed by `dev workspace` | |
+
+---
+
+## Project settings
+
+A project can have its own editor, dev server, docs, notes, and start steps. There are two places for them:
+
+1. **Your profile**, set with `dev profile <name>` and saved in `config/project-profiles.json`. It wins.
+2. **`.devtools.json`** in the project folder, shared with everyone who clones the project.
+
+```json
+{
+  "editor": "code",
+  "dev": "npm run dev",
+  "docs": "docs/README.md",
+  "notes": "Ask Sam before changing the checkout.",
+  "start": ["editor", "docs", "dev"],
+  "workflows": {
+    "review": ["github", "editor", "run: npm test"]
+  }
+}
+```
+
+| Field | Value |
+| --- | --- |
+| `editor` | An editor DevTools knows, such as `cursor`, `code`, `zed`, `webstorm`, or `nvim` |
+| `dev` | The command that starts the dev server |
+| `docs` | A web address, or a document inside the project (`.md`, `.txt`, `.html`, `.pdf`) |
+| `notes` | One line, shown in Project Info |
+| `start` | The steps for `dev start` |
+| `workflows` | More lists of steps, for `dev start <name> --workflow <workflow>` |
+
+Steps are `editor`, `folder`, `dev`, `docs`, `github`, a web address, or `run: <command>`. The dev server always runs last.
+
+`.devtools.json` can come from someone else, so DevTools treats it with care. Its commands run only after you approve them, and unknown editors or steps are ignored with a message.
+
+---
+
+## Local data
+
+Everything in the `config/` folder belongs to you and is ignored by Git.
+
+| File | Content |
+| --- | --- |
+| `recent-projects.json` | Recent projects |
+| `favorites.json` | Favorites |
+| `project-profiles.json` | Your project profiles |
+| `approved-commands.json` | Which project commands you approved |
+| `enabled-plugins.json`, `plugins/` | Your plugins |
+
+If one of these files is damaged, DevTools keeps a copy next to it and starts a new one.
 
 ---
 
