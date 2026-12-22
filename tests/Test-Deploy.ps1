@@ -901,6 +901,31 @@ finally {
 }
 
 # ---------------------------------------------------------------------------
+# Reading accounts with more than one page of projects. Last, because it
+# replaces the mocked service.
+# ---------------------------------------------------------------------------
+
+function Invoke-VercelApi {
+    param([string]$Path, $Query, [string]$TeamId)
+
+    $script:PageRequests += "$(if ($Query.from) { "from=$($Query.from)" })$(if ($Query.until) { "until=$($Query.until)" })"
+    $page = $script:Pages[[Math]::Min($script:PageRequests.Count, $script:Pages.Count) - 1]
+    $records = @($page.Ids | ForEach-Object { [pscustomobject]@{ id = $_; name = $_ } })
+    return [pscustomobject]@{ Success = $true; Error = $null; AuthRequired = $false; Data = [pscustomobject]@{ projects = $records; pagination = [pscustomobject]@{ next = $page.Next } } }
+}
+
+$script:PageRequests = @()
+$script:Pages = @(@{ Ids = @('a', 'b'); Next = 1700000000000 }, @{ Ids = @('b', 'c'); Next = 'MZXW6YTBOI' }, @{ Ids = @('d'); Next = $null })
+$paged = Get-VercelProjects
+Assert-DeployEqual 'a,b,c,d' (@($paged.Projects.Name) -join ',') 'Paging: every project is read once'
+Assert-DeployEqual ',until=1700000000000,from=MZXW6YTBOI' ($script:PageRequests -join ',') 'Paging: timestamps and tokens are sent back the way Vercel expects'
+
+$script:PageRequests = @()
+$script:Pages = @(@{ Ids = @('a', 'b'); Next = 'SAME' })
+$paged = Get-VercelProjects
+Assert-DeployTrue (-not $paged.Success -and $script:PageRequests.Count -eq 2) 'Paging: a list that never ends is an error, not a complete list'
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 

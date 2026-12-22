@@ -45,6 +45,7 @@ All notable changes to DevTools are documented here.
 - `dev backup` stops a repository whose new files look like secrets, such as a `.env` missing from `.gitignore`
 - `dev backup` no longer says "Backup complete" after a failed commit, and shows why Git failed
 - `dev deploy` no longer reports or deploys to a Vercel project that is connected to a different repository
+- `dev deploy` reads every page of a Vercel account with more than 100 projects, and stops with an error if the list is incomplete
 - `dev deploy` no longer treats a failed Vercel lookup as "never deployed"
 - `dev deploy` reports a GitHub error as `UNKNOWN` instead of `NOT_DEPLOYABLE`
 - `dev deploy` no longer plans a new project when a `projectMappings` entry is misspelled
