@@ -153,7 +153,7 @@ foreach ($repo in $changedRepos) {
         continue
     }
 
-    Push-Location $repo.Path
+    Push-Location -LiteralPath $repo.Path
     try {
         # Counted before any step can fail, so a failure is never reported as 0/0.
         if ($repo.NeedsPrimary) { $primaryTotal++ }
@@ -168,11 +168,10 @@ foreach ($repo in $changedRepos) {
                 continue
             }
 
-            $commitOutput = (git commit -m $message 2>&1 | ForEach-Object { "$_" }) -join "`n"
-            $commitExit = $LASTEXITCODE
-            if ($commitExit -ne 0) {
+            $commit = Invoke-DevToolsGitCommit -RepoPath $repo.Path -Message $message
+            if (-not $commit.Success) {
                 ShowWarning "Could not save $($repo.Name)"
-                Show-BackupError -Output $commitOutput
+                Show-BackupError -Output $commit.Output
                 $rows += [pscustomobject]@{ Name = $repo.Name; HasPrimary = $true; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
                 continue
             }

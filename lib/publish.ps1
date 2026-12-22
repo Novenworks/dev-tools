@@ -32,9 +32,10 @@ function Get-PublishPlan {
         $plan.BlockReason = $item.BlockReason
     }
 
-    # Without origin, the backup plan does not look at old commits, but all of them are about to be published.
-    if (-not $plan.BlockReason -and $plan.HasCommits -and -not $plan.HasOrigin) {
-        $plan.SecretFiles = @(Get-UnpushedSecretFiles -RepoPath $Project.FullName)
+    # The backup plan skips commits that any remote has. Here, only what GitHub has counts:
+    # a secret on a private backup remote would still be new to a public repository.
+    if (-not $plan.BlockReason -and $plan.HasCommits) {
+        $plan.SecretFiles = @(Get-UnpushedSecretFiles -RepoPath $Project.FullName -RemoteName $(if ($plan.HasOrigin) { 'origin' } else { '' }))
         if ($plan.SecretFiles.Count -gt 0) { $plan.BlockReason = 'Its history contains files that look like secrets. Remove them from the history first.' }
     }
 
@@ -53,7 +54,7 @@ function Test-RepositoryNameValid {
 function Invoke-PublishCommit {
     <#
     .SYNOPSIS
-        Shows the changed files and commits them after approval. Returns false when nothing was committed.
+        Shows the changed files and commits them after approval. Returns saved, cancelled, or failed.
     #>
     param([Parameter(Mandatory = $true)]$Project, [Parameter(Mandatory = $true)]$Plan)
 
@@ -62,31 +63,30 @@ function Invoke-PublishCommit {
     Write-Host ''
 
     $message = "$(Read-Host 'Describe this change (Enter to cancel)')".Trim()
-    if (-not $message) { ShowInfo 'Cancelled. Nothing was changed.'; return $false }
+    if (-not $message) { ShowInfo 'Cancelled. Nothing was changed.'; return 'cancelled' }
 
     if (-not (Read-YesNo -Prompt "Commit $($Plan.Files.Count) file(s) to $($Plan.Branch)?")) {
         ShowInfo 'Cancelled. Nothing was changed.'
-        return $false
+        return 'cancelled'
     }
 
     # The approval covers the files shown above, so look again before staging.
     $current = Get-RepositoryBackupItem -RepoPath $Project.FullName -Name $Project.Name
     if (-not $current -or $current.BlockReason -or @(Get-UnreviewedBackupFiles -Approved $Plan -Current $current).Count -gt 0) {
         ShowWarning 'The files changed while you were reviewing them. Run dev publish again.'
-        return $false
+        return 'failed'
     }
 
-    foreach ($gitArgs in @(@('add', '.'), @('commit', '-m', $message))) {
-        $result = Invoke-DevToolsGit -RepoPath $Project.FullName -GitArgs $gitArgs
-        if (-not $result.Success) {
-            ShowWarning 'Git could not save this version.'
-            Show-BackupError -Output $result.Output
-            return $false
-        }
+    $result = Invoke-DevToolsGit -RepoPath $Project.FullName -GitArgs @('add', '.')
+    if ($result.Success) { $result = Invoke-DevToolsGitCommit -RepoPath $Project.FullName -Message $message }
+    if (-not $result.Success) {
+        ShowWarning 'Git could not save this version.'
+        Show-BackupError -Output $result.Output
+        return 'failed'
     }
 
     ShowSuccess 'Saved.'
-    return $true
+    return 'saved'
 }
 
 function Invoke-PublishNewRepository {
@@ -196,7 +196,8 @@ function Invoke-PublishFlow {
     }
 
     if ($plan.Files.Count -gt 0) {
-        if (-not (Invoke-PublishCommit -Project $project -Plan $plan)) { return 0 }
+        $saved = Invoke-PublishCommit -Project $project -Plan $plan
+        if ($saved -ne 'saved') { return $(if ($saved -eq 'cancelled') { 0 } else { 1 }) }
         $plan = Get-PublishPlan -Project $project
         if ($plan.BlockReason) { ShowWarning "Saved, but not uploaded: $($plan.BlockReason)"; return 1 }
     }
