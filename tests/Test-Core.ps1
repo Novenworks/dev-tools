@@ -9,7 +9,9 @@
     changes this DevTools installation.
 #>
 
-$ErrorActionPreference = 'Stop'
+# Same as dev-core.ps1. With 'Stop', Windows PowerShell 5.1 turns any line Git
+# writes to its error stream into an exception, which never happens in the app.
+$ErrorActionPreference = 'Continue'
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $DevToolsRoot = $ProjectRoot
