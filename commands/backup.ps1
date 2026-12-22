@@ -58,6 +58,7 @@ if ($blockedRepos.Count -gt 0) {
     foreach ($repo in $blockedRepos) {
         Write-Host "  $($repo.Name)" -ForegroundColor Yellow
         ShowInfo "  $($repo.BlockReason)"
+        Show-BackupFileList -Files $repo.SecretFiles
     }
 
     Write-Host ''
@@ -80,7 +81,8 @@ $secondaryLabel = if ($backupConfig.Provider) { Get-BackupProviderDisplayName -P
 
 ShowSection -Label 'Repositories'
 foreach ($repo in $changedRepos) {
-    Write-Host "  $($repo.Name)" -ForegroundColor Yellow
+    Write-Host "  $($repo.Name) ($($repo.Branch))" -ForegroundColor Yellow
+    Show-BackupFileList -Files $repo.Files
 }
 
 Write-Host ''
@@ -108,6 +110,24 @@ $secondaryTotal = 0
 
 foreach ($repo in $changedRepos) {
     ShowInfo "Saving $($repo.Name)..."
+
+    # The approval covers the files shown above, so look again before staging.
+    $current = Get-RepositoryBackupItem -RepoPath $repo.Path -Name $repo.Name
+    $changedSinceReview = ''
+
+    if ($current -and $current.BlockReason) {
+        $changedSinceReview = $current.BlockReason
+    }
+    elseif (@(Get-UnreviewedBackupFiles -Approved $repo -Current $current).Count -gt 0) {
+        $changedSinceReview = 'New files appeared after you reviewed the list. Run dev backup again.'
+    }
+
+    if ($changedSinceReview) {
+        ShowWarning "Skipped $($repo.Name): $changedSinceReview"
+        $repo.BlockReason = $changedSinceReview
+        $blockedRepos += $repo
+        continue
+    }
 
     Push-Location $repo.Path
     try {

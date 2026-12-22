@@ -60,6 +60,7 @@ $script:DevToolsRoot = $ProjectRoot
 . (Join-Path $ProjectRoot 'lib\git.ps1')
 . (Join-Path $ProjectRoot 'lib\deploy-config.ps1')
 . (Join-Path $ProjectRoot 'lib\backup-remotes.ps1')
+. (Join-Path $ProjectRoot 'lib\backup-plan.ps1')
 . (Join-Path $ProjectRoot 'lib\backup-setup.ps1')
 
 # ---------------------------------------------------------------------------
@@ -197,6 +198,28 @@ finally {
 }
 
 # ---------------------------------------------------------------------------
+# Backup plan - pure logic
+# ---------------------------------------------------------------------------
+
+foreach ($name in @('.env', '.env.local', 'app/.env.production', 'prod.env', '.ENV', 'certs\server.pem', 'deploy.key', 'id_ed25519', '.dev.vars', 'credentials.json')) {
+    Assert-BackupTrue (Test-SecretLikeFileName -Path $name) "Secrets: $name is flagged"
+}
+
+foreach ($name in @('.env.example', '.env.local.sample', 'environment.ts', 'src/env.ts', 'keyboard.ts', 'id_ed25519.pub', 'README.md')) {
+    Assert-BackupTrue (-not (Test-SecretLikeFileName -Path $name)) "Secrets: $name is allowed"
+}
+
+$parsedFiles = @(ConvertFrom-GitPorcelainZ -Text " M a b.txt`0?? new.txt`0R  .env`0old.txt`0 D gone.pem`0")
+Assert-BackupEqual 'a b.txt,new.txt,.env,gone.pem' (($parsedFiles | ForEach-Object { $_.Path }) -join ',') 'Porcelain: paths parse, and a rename consumes its original name'
+Assert-BackupEqual 'False,True,True,False' (($parsedFiles | ForEach-Object { $_.IsNew }) -join ',') 'Porcelain: new and renamed files are marked new'
+Assert-BackupEqual 'False,False,False,True' (($parsedFiles | ForEach-Object { $_.IsDeleted }) -join ',') 'Porcelain: deletions are marked'
+
+$approvedItem = [pscustomobject]@{ Files = @([pscustomobject]@{ Path = 'a.txt' }) }
+$laterItem = [pscustomobject]@{ Files = @([pscustomobject]@{ Path = 'a.txt' }, [pscustomobject]@{ Path = 'b.txt' }) }
+Assert-BackupEqual 'b.txt' ((Get-UnreviewedBackupFiles -Approved $approvedItem -Current $laterItem) -join ',') 'Review: a file that appears after approval is caught'
+Assert-BackupEqual 0 @(Get-UnreviewedBackupFiles -Approved $approvedItem -Current $approvedItem).Count 'Review: an unchanged list passes'
+
+# ---------------------------------------------------------------------------
 # dev backup, end to end: the real command against throwaway repositories
 # ---------------------------------------------------------------------------
 
@@ -282,6 +305,27 @@ try {
     Assert-BackupTrue ($unsafeOutput -match 'merge conflicts' -and $unsafeOutput -match 'not on a branch') 'Backup: skipped repositories say why'
     Assert-BackupEqual 'two' (Invoke-FlowGit (Join-Path $flowRoot 'normal.git') @('show', 'main:file.txt')) 'Backup: other repositories are still backed up'
     Assert-BackupTrue ($unsafeOutput -notmatch 'Backup complete') 'Backup: a run with skipped repositories is not called complete'
+
+    # New files that look like secrets stop the repository, wherever they are.
+    $leaky = New-FlowRepo 'secrets' 'leaky'
+    New-Item -ItemType Directory -Force -Path (Join-Path $leaky 'config/deep') | Out-Null
+    Set-Content -LiteralPath (Join-Path $leaky 'config/deep/.env') -Value 'PLACEHOLDER=1'
+    Set-Content -LiteralPath (Join-Path $leaky 'file.txt') -Value 'two'
+
+    $shared = New-FlowRepo 'secrets' 'shared'
+    Set-Content -LiteralPath (Join-Path $shared '.env.example') -Value 'PLACEHOLDER='
+    Set-Content -LiteralPath (Join-Path $shared 'my notes.txt') -Value 'note'
+
+    $ignored = New-FlowRepo 'secrets' 'ignored'
+    Set-Content -LiteralPath (Join-Path $ignored '.gitignore') -Value '.env'
+    Set-Content -LiteralPath (Join-Path $ignored '.env') -Value 'PLACEHOLDER=1'
+
+    $secretOutput = Invoke-BackupFlow 'secrets'
+    Assert-BackupEqual 'file.txt' (Invoke-FlowGit (Join-Path $flowRoot 'leaky.git') @('ls-tree', '-r', '--name-only', 'main')) 'Backup: a new .env is never pushed'
+    Assert-BackupTrue ($secretOutput -match 'look like secrets' -and $secretOutput -match 'config/deep/\.env') 'Backup: the file that looks like a secret is named'
+    Assert-BackupTrue ($secretOutput -match 'new\s+my notes\.txt') 'Backup: files are listed before the prompt'
+    Assert-BackupTrue ((Invoke-FlowGit (Join-Path $flowRoot 'shared.git') @('ls-tree', '--name-only', 'main')) -match '\.env\.example') 'Backup: .env.example is allowed'
+    Assert-BackupTrue ((Invoke-FlowGit (Join-Path $flowRoot 'ignored.git') @('ls-tree', '--name-only', 'main')) -match '\.gitignore') 'Backup: an ignored .env does not block the repository'
 }
 finally {
     Remove-Item -LiteralPath $flowRoot -Recurse -Force -ErrorAction SilentlyContinue
