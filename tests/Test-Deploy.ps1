@@ -790,6 +790,36 @@ $null = Invoke-DeploymentSyncCommand -ConfigObject $typoConfig 6>$null
 Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Mapping: sync creates nothing for a mistyped mapping'
 
 # ---------------------------------------------------------------------------
+# Exit codes
+# ---------------------------------------------------------------------------
+
+$script:MockHealth = @{ StatusCode = 200; Healthy = $true }
+function Test-DeploymentUrlHealth {
+    param([string]$Url, [int]$TimeoutSeconds = 10)
+    return [pscustomobject]@{ Checked = $true; StatusCode = $script:MockHealth.StatusCode; Healthy = $script:MockHealth.Healthy; Error = $null }
+}
+
+Reset-MockServices
+Add-MockRepository -Name 'Exit-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_exit' -Name 'exit-demo' -Org 'Novenworks' -Repo 'Exit-Demo')
+$script:MockVercelDeployments = @([pscustomobject]@{ uid = 'dpl_exit'; projectId = 'prj_exit'; readyState = 'READY'; url = 'exit.vercel.app'; target = 'production' })
+Assert-DeployEqual 0 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: verify is 0 when every site is live'
+$script:MockHealth = @{ StatusCode = 500; Healthy = $false }
+Assert-DeployEqual 1 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: verify is 1 when a site answers with an error'
+Assert-DeployEqual 0 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig -SkipHttp 6>$null) 'Exit code: verify --no-http ignores the site response'
+$script:MockHealth = @{ StatusCode = 401; Healthy = $false }
+Assert-DeployEqual 0 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: a private site still counts as live'
+$script:MockVercelDeployments[0].readyState = 'ERROR'
+Assert-DeployEqual 1 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: verify is 1 when the last deployment failed'
+
+$realStart = ${function:Start-VercelProductionDeployment}
+function Start-VercelProductionDeployment { return [pscustomobject]@{ Success = $false; Deployment = $null; Error = 'Refused.' } }
+$script:MockVercelDeployments = @()
+Assert-DeployEqual 1 (Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null) 'Exit code: sync is 1 when a deployment could not start'
+${function:Start-VercelProductionDeployment} = $realStart
+Assert-DeployEqual 0 (Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null) 'Exit code: sync is 0 when everything is live'
+
+# ---------------------------------------------------------------------------
 # A failed deployment lookup is not the same as "never deployed"
 # ---------------------------------------------------------------------------
 

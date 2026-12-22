@@ -52,6 +52,8 @@ Once a repository is connected through Vercel's Git integration, future merges t
 
 `dev deploy sync --apply` exists for automation. Use it only when you have already reviewed `dev deploy plan`.
 
+Scripts can use the exit code. `sync` returns 0 only when every change is confirmed live, so a failed, unfinished, or unconfirmed deployment returns 1. `verify` returns 0 only when every matched project is `READY`, its URL responds, and nothing was left unchecked. A build that is still running counts as not ready.
+
 ---
 
 ## First run
