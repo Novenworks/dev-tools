@@ -104,7 +104,8 @@ function Invoke-AiSummary {
     Push-Location -LiteralPath $folder
     try {
         # Written as --tools= because Windows PowerShell 5.1 drops empty arguments.
-        $output = Get-AiSummaryPrompt -Activity $Activity | & claude -p '--tools=' '--strict-mcp-config' '--no-session-persistence' 2>&1 | ForEach-Object { "$_" }
+        $prompt = Get-AiSummaryPrompt -Activity $Activity
+        $output = Invoke-WithUtf8 { $prompt | & claude -p '--tools=' '--strict-mcp-config' '--no-session-persistence' 2>&1 | ForEach-Object { "$_" } }
         return [pscustomobject]@{ Success = ($LASTEXITCODE -eq 0); Text = (@($output) -join "`n").Trim() }
     }
     catch { return [pscustomobject]@{ Success = $false; Text = $_.Exception.Message } }

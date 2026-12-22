@@ -1,3 +1,32 @@
+function Invoke-WithUtf8 {
+    <#
+    .SYNOPSIS
+        Runs a script block that starts another program, exchanging text with it as UTF-8.
+    .DESCRIPTION
+        Windows PowerShell 5.1 sends ASCII and reads the old console code page,
+        which damages accents and curly quotes. The console is put back afterwards.
+    #>
+    param([Parameter(Mandatory = $true)][scriptblock]$Action)
+
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $OutputEncoding = $utf8
+    $previous = [Console]::OutputEncoding
+    if ($previous.CodePage -eq 65001) { return (& $Action) }
+
+    try {
+        # Without a console there is nothing to set. The program still runs.
+        try { [Console]::OutputEncoding = $utf8 } catch { $null = $_ }
+        return (& $Action)
+    }
+    finally {
+        try { [Console]::OutputEncoding = $previous } catch { $null = $_ }
+    }
+}
+
+function Get-DevToolsRepositoryUrl {
+    return 'https://github.com/Novenworks/dev-tools'
+}
+
 function Test-DevToolsInstallationRoot {
     param(
         [Parameter(Mandatory = $true)][string]$Path

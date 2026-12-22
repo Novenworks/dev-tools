@@ -33,10 +33,6 @@ function Get-DevToolsConfigPath {
     return Join-Path $DevToolsRoot 'config.json'
 }
 
-function Get-DevToolsRepositoryUrl {
-    return 'https://github.com/Novenworks/dev-tools'
-}
-
 function Test-DevToolsConfigFileExists {
     return Test-Path (Get-DevToolsConfigPath)
 }
