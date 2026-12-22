@@ -71,6 +71,86 @@ function Get-GitErrorCategory {
     return 'Unknown'
 }
 
+# Longest a single fetch may take. Generous, because a large first fetch is slow
+# but healthy. A stalled HTTPS connection is dropped by Git much sooner, below.
+$script:DevToolsFetchTimeoutSeconds = 300
+
+function Get-GitProcessScript {
+    <#
+    .SYNOPSIS
+        The code that runs Git with a deadline, as text.
+    .DESCRIPTION
+        Self-contained, so the parallel fetch can run the same code in a runspace
+        without copying module state. Git never asks for a username or password
+        here: with several fetches at once, nobody could see or answer it.
+    #>
+    return {
+        param([string[]]$GitArgs, [int]$TimeoutSeconds)
+
+        $ErrorActionPreference = 'Stop'
+        $process = $null
+
+        try {
+            # Windows PowerShell has no argument list for processes, so quote by hand.
+            $quoted = foreach ($argument in $GitArgs) {
+                if ($argument -ne '' -and $argument -notmatch '[\s"]') { $argument; continue }
+                '"' + (($argument -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
+            }
+
+            $start = New-Object System.Diagnostics.ProcessStartInfo
+            $start.FileName = @(Get-Command git -CommandType Application)[0].Source
+            $start.Arguments = $quoted -join ' '
+            $start.UseShellExecute = $false
+            $start.RedirectStandardOutput = $true
+            $start.RedirectStandardError = $true
+            $start.EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'
+
+            # Give up when an HTTPS remote sends nothing at all for a minute.
+            if (-not $env:GIT_HTTP_LOW_SPEED_LIMIT) {
+                $start.EnvironmentVariables['GIT_HTTP_LOW_SPEED_LIMIT'] = '1'
+                $start.EnvironmentVariables['GIT_HTTP_LOW_SPEED_TIME'] = '60'
+            }
+
+            $process = [System.Diagnostics.Process]::Start($start)
+            $streams = @($process.StandardError.ReadToEndAsync(), $process.StandardOutput.ReadToEndAsync())
+
+            if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+                # Git starts helper processes, so the whole tree has to stop.
+                try { $process.Kill($true) }
+                catch { $null = & cmd.exe /c "taskkill /PID $($process.Id) /T /F >nul 2>&1" }
+                $null = $process.WaitForExit(5000)
+
+                return [pscustomobject]@{ ExitCode = 1; Output = "fatal: connection timed out after $TimeoutSeconds seconds" }
+            }
+
+            $null = [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]$streams, 5000)
+            $text = @($streams | Where-Object { $_.IsCompleted } | ForEach-Object { "$($_.Result)".Trim() } | Where-Object { $_ })
+            return [pscustomobject]@{ ExitCode = $process.ExitCode; Output = $text -join [Environment]::NewLine }
+        }
+        catch {
+            return [pscustomobject]@{ ExitCode = 1; Output = $_.Exception.Message }
+        }
+        finally {
+            if ($process) { $process.Dispose() }
+        }
+    }.ToString()
+}
+
+function Get-RepositoryFetchArguments {
+    <#
+    .SYNOPSIS
+        The one read-only fetch DevTools ever runs. Pure function.
+    #>
+    param([string]$RemoteName = '')
+
+    $gitArgs = @('fetch', '--prune', '--quiet')
+    if (-not [string]::IsNullOrWhiteSpace($RemoteName)) {
+        $gitArgs += $RemoteName
+    }
+
+    return $gitArgs
+}
+
 function Invoke-DevToolsGit {
     <#
     .SYNOPSIS
@@ -78,6 +158,8 @@ function Invoke-DevToolsGit {
     .DESCRIPTION
         Never throws. Captures combined output so callers can classify errors and
         surface a concise message without exposing raw Git noise by default.
+    .PARAMETER TimeoutSeconds
+        Stops Git after this long and returns a failed result. 0 waits forever.
     #>
     param(
         [Parameter(Mandatory = $true)][string]$RepoPath,
@@ -87,6 +169,11 @@ function Invoke-DevToolsGit {
 
     $allArgs = @('-C', $RepoPath) + $GitArgs
     $display = 'git ' + ($GitArgs -join ' ')
+
+    if ($TimeoutSeconds -gt 0) {
+        $timed = & ([scriptblock]::Create((Get-GitProcessScript))) $allArgs $TimeoutSeconds
+        return New-GitResult -Command $display -ExitCode $timed.ExitCode -Output "$($timed.Output)" -Invoked
+    }
 
     $previousPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
@@ -359,15 +446,11 @@ function Invoke-RepositoryFetch {
     #>
     param(
         [Parameter(Mandatory = $true)][string]$RepoPath,
-        [string]$RemoteName = ''
+        [string]$RemoteName = '',
+        [int]$TimeoutSeconds = $script:DevToolsFetchTimeoutSeconds
     )
 
-    $gitArgs = @('fetch', '--prune', '--quiet')
-    if (-not [string]::IsNullOrWhiteSpace($RemoteName)) {
-        $gitArgs += $RemoteName
-    }
-
-    return Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs $gitArgs
+    return Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs (Get-RepositoryFetchArguments -RemoteName $RemoteName) -TimeoutSeconds $TimeoutSeconds
 }
 
 function New-RepositoryFacts {
