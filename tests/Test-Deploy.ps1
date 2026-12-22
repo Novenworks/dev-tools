@@ -712,7 +712,14 @@ Assert-DeployEqual 3 @($resilientAudit.Candidates).Count 'Resilience: one failin
 
 $brokenCandidate = @($resilientAudit.Candidates | Where-Object { $_.GithubRepo -eq 'Broken-Demo' })[0]
 Assert-DeployTrue (-not [string]::IsNullOrWhiteSpace([string]$brokenCandidate.Error)) 'Resilience: the failing repository records its error'
-Assert-DeployEqual 'NOT_DEPLOYABLE' $brokenCandidate.Status 'Resilience: an uninspectable repository is never proposed for creation'
+Assert-DeployEqual 'UNKNOWN' $brokenCandidate.Status 'Resilience: a GitHub error is UNKNOWN, not "not deployable"'
+Assert-DeployEqual 'Review' (Get-DeploymentActionForCandidate -Candidate $brokenCandidate) 'Resilience: an uninspectable repository is never proposed for creation'
+
+Reset-MockServices
+Add-MockRepository -Name 'Package-Demo' -Files @('package.json') -Directories @('src')
+$script:MockGhFailures['repos/Novenworks/Package-Demo/contents/package.json'] = 'GitHub API rate limit reached.'
+$packageAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+Assert-DeployEqual 'UNKNOWN' @($packageAudit.Candidates)[0].Status 'Resilience: a failed package.json read is UNKNOWN'
 Assert-DeployEqual 'MISSING_VERCEL_PROJECT' (@($resilientAudit.Candidates | Where-Object { $_.GithubRepo -eq 'Working-Demo' })[0]).Status 'Resilience: healthy repositories are still classified'
 
 Reset-MockServices

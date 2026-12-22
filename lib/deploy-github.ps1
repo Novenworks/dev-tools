@@ -231,6 +231,9 @@ function Get-DeployRepositoryPackageJson {
     <#
     .SYNOPSIS
         Reads a repository's root package.json remotely, or returns $null.
+    .DESCRIPTION
+        Throws when GitHub could not be read, so an error is never mistaken for
+        a repository without dependencies.
     #>
     param(
         [Parameter(Mandatory = $true)]$Repository
@@ -238,6 +241,10 @@ function Get-DeployRepositoryPackageJson {
 
     $path = "repos/$($Repository.Owner)/$($Repository.Name)/contents/package.json"
     $result = Invoke-DeployGhJson -ArgumentList @('api', $path)
+
+    if (-not $result.Success -and -not $result.NotFound) {
+        throw $result.Error
+    }
 
     if (-not $result.Success -or -not $result.Data -or -not $result.Data.content) {
         return $null

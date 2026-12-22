@@ -273,7 +273,7 @@ function Invoke-DeploymentAudit {
         }
         catch {
             $errorMessage = $_.Exception.Message
-            $deployability = [pscustomobject]@{ Deployable = $false; Framework = 'Unknown'; Reason = $errorMessage; Indicators = @() }
+            $deployability = [pscustomobject]@{ Deployable = $false; Framework = 'Unknown'; Reason = $errorMessage; Indicators = @(); Error = $errorMessage }
         }
 
         $lookupError = ''

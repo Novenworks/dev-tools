@@ -289,6 +289,11 @@ function Get-DeploymentStatus {
         return [pscustomobject]@{ Status = 'SKIPPED'; Detail = $Eligibility.Reason }
     }
 
+    # GitHub could not be read, so nothing is known about what the repository contains.
+    if ($Deployability -and -not [string]::IsNullOrWhiteSpace([string]$Deployability.Error)) {
+        return [pscustomobject]@{ Status = 'UNKNOWN'; Detail = "DevTools could not read this repository on GitHub. $($Deployability.Error)" }
+    }
+
     if ($Deployability -and -not $Deployability.Deployable) {
         return [pscustomobject]@{ Status = 'NOT_DEPLOYABLE'; Detail = $Deployability.Reason }
     }
