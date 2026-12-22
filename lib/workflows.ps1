@@ -22,6 +22,50 @@ function ConvertTo-WorkflowSteps {
     return [pscustomobject]@{ Steps = $valid; Problems = $problems }
 }
 
+function Get-PackageScriptRuns {
+    <#
+    .SYNOPSIS
+        Lists what a command really runs through the scripts in package.json, or returns ''.
+    .DESCRIPTION
+        Follows scripts that start other scripts, and the pre and post scripts around them.
+    #>
+    param([Parameter(Mandatory = $true)][string]$ProjectPath, [Parameter(Mandatory = $true)][string]$Command)
+
+    $packagePath = Join-Path $ProjectPath 'package.json'
+    if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) { return '' }
+    try { $scripts = (Get-Content -LiteralPath $packagePath -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop).scripts }
+    catch { return '' }
+    if ($scripts -isnot [System.Management.Automation.PSCustomObject]) { return '' }
+
+    $names = @($scripts.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value } | ForEach-Object { $_.Name })
+    $seen = @()
+    $runs = @()
+    $queue = @($Command)
+
+    while ($queue.Count -gt 0) {
+        $text = $queue[0]
+        $queue = @($queue | Select-Object -Skip 1)
+        if ($text -notmatch '\b(npm|pnpm|yarn|bun|npm-run-all|run-s|run-p)\b') { continue }
+
+        foreach ($name in $names) {
+            if ($seen -ccontains $name -or $text -cnotmatch "(?<![\w:./-])$([regex]::Escape($name))(?![\w:./-])") { continue }
+            $seen += $name
+            $parts = @(@("pre$name", $name, "post$name") | Where-Object { $names -ccontains $_ } | ForEach-Object { $scripts.$_ })
+            $runs += $parts -join ' && '
+            $queue += $parts
+        }
+    }
+
+    return (($runs -join '; ') -replace '[\x00-\x1F\x7F]', ' ')
+}
+
+function New-ProjectCommandDefinition {
+    param([Parameter(Mandatory = $true)][string]$ProjectPath, [Parameter(Mandatory = $true)][string]$Command, [Parameter(Mandatory = $true)][string]$Source)
+
+    $runs = Get-PackageScriptRuns -ProjectPath $ProjectPath -Command $Command
+    return [pscustomobject]@{ Command = $Command; Source = $Source; Runs = $runs; Fingerprint = "$Command`n$runs" }
+}
+
 function Get-DevServerCommand {
     <#
     .SYNOPSIS
@@ -35,7 +79,7 @@ function Get-DevServerCommand {
     if (-not $Settings) { $Settings = Get-ProjectSettings -ProjectPath $ProjectPath }
 
     if ($Settings.dev) {
-        return [pscustomobject]@{ Command = $Settings.dev; Source = $Settings.Sources['dev']; Runs = ''; Fingerprint = $Settings.dev }
+        return New-ProjectCommandDefinition -ProjectPath $ProjectPath -Command $Settings.dev -Source $Settings.Sources['dev']
     }
 
     $packagePath = Join-Path $ProjectPath 'package.json'
@@ -53,17 +97,12 @@ function Get-DevServerCommand {
             $script = if ($package) { $package.scripts.$name } else { $null }
             if ($script -isnot [string] -or -not $script) { continue }
 
-            # npm also runs predev and postdev around dev, so they need approval too.
-            $all = @("pre$name", $name, "post$name") | ForEach-Object { $package.scripts.$_ } | Where-Object { $_ }
-            $runs = ($all -join ' && ') -replace '[\x00-\x1F\x7F]', ' '
-            $command = "$manager run $name"
-            return [pscustomobject]@{ Command = $command; Source = 'package.json'; Runs = $runs; Fingerprint = "$command`n$runs" }
+            return New-ProjectCommandDefinition -ProjectPath $ProjectPath -Command "$manager run $name" -Source 'package.json'
         }
     }
 
     if (Test-Path -LiteralPath (Join-Path $ProjectPath 'manage.py') -PathType Leaf) {
-        $command = 'python manage.py runserver'
-        return [pscustomobject]@{ Command = $command; Source = 'manage.py'; Runs = ''; Fingerprint = $command }
+        return New-ProjectCommandDefinition -ProjectPath $ProjectPath -Command 'python manage.py runserver' -Source 'manage.py'
     }
 
     return $null
@@ -194,6 +233,11 @@ function Invoke-ProjectWorkflow {
         return 1
     }
 
+    if (@($steps).Count -eq 0) {
+        ShowWarning 'There is nothing to start: none of its steps are valid.'
+        return 1
+    }
+
     # A dev server without its own window blocks this one, so it always goes last.
     $ordered = @($steps | Where-Object { $_ -ne 'dev' }) + @($steps | Where-Object { $_ -eq 'dev' } | Select-Object -First 1)
     $failures = 0
@@ -220,7 +264,7 @@ function Invoke-ProjectWorkflow {
         elseif ($step -match '^https?://') { $worked = Open-ExternalTarget -Target $step }
         elseif ($step -match '^run: (.+)$') {
             $command = $Matches[1]
-            $definition = [pscustomobject]@{ Command = $command; Source = 'its start steps'; Runs = ''; Fingerprint = $command }
+            $definition = New-ProjectCommandDefinition -ProjectPath $Project.FullName -Command $command -Source 'its start steps'
             $worked = (Confirm-ProjectCommand -Project $Project -Definition $definition) -and
                 ((Invoke-ShellCommandHere -Command $command -WorkingDirectory $Project.FullName) -eq 0)
 
