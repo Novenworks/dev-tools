@@ -36,6 +36,20 @@ function Set-WorkspaceProfileEntry {
     return @(@($Profiles | Where-Object { $_.name -ine $Entry.name }) + $Entry | Sort-Object name)
 }
 
+function Get-CurrentWorkspaceName {
+    <#
+    .SYNOPSIS
+        Returns the active workspace, or an unused name for settings that were never saved as one.
+    #>
+    $name = Get-ActiveWorkspaceName
+    if ($name) { return $name }
+
+    $taken = @(Get-WorkspaceProfiles | ForEach-Object { $_.name })
+    $name = 'default'
+    for ($i = 2; $taken -contains $name; $i++) { $name = "default-$i" }
+    return $name
+}
+
 function Get-WorkspaceProfilesWithCurrent {
     <#
     .SYNOPSIS
@@ -43,11 +57,10 @@ function Get-WorkspaceProfilesWithCurrent {
     .DESCRIPTION
         Settings and Configure change the live values. Without this, switching
         away would throw those changes out. Settings that were never saved as a
-        profile are kept as "default".
+        profile are kept as "default", or "default-2" when that name is taken.
     #>
     $profiles = @(Get-WorkspaceProfiles)
-    $active = Get-ActiveWorkspaceName
-    if (-not $active) { $active = 'default' }
+    $active = Get-CurrentWorkspaceName
     return @(Set-WorkspaceProfileEntry -Profiles $profiles -Entry (New-WorkspaceProfile -Name $active -Source $Config))
 }
 
@@ -141,8 +154,7 @@ function Invoke-AddWorkspaceFlow {
     }
 
     $entry = New-WorkspaceProfile -Name $Name -Source ([pscustomobject]@{ workspacePath = $path; githubOwners = $owners; defaultEditor = $editor })
-    $active = Get-ActiveWorkspaceName
-    if (-not $active) { $active = 'default' }
+    $active = Get-CurrentWorkspaceName
     $script:Config = Update-DevToolsConfig -Updates @{
         workspaceProfiles = @(Set-WorkspaceProfileEntry -Profiles @(Get-WorkspaceProfilesWithCurrent) -Entry $entry)
         activeWorkspace   = $active
