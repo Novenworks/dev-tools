@@ -352,7 +352,6 @@ function Select-Project {
                 '1' { continue }
                 '2' {
                     $results = @(Get-WorkspaceProjects -WorkspacePath $Config.workspacePath)
-                    Show-ProjectSearchResults -Projects $results
                 }
                 '3' { return $null }
                 default {
@@ -370,9 +369,6 @@ function Select-Project {
             }
 
             continue
-        }
-        else {
-            Show-ProjectSearchResults -Projects $results
         }
 
         $selected = Select-ProjectFromResults -Results $results -Prompt 'Select a project:'
