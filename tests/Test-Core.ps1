@@ -141,6 +141,25 @@ try {
     $updateScreen = Invoke-DevToolsSelfUpdate 6>&1 | Out-String
     Assert-CoreEqual $installHead (Invoke-CoreGit $install @('rev-parse', 'HEAD')) 'Self update: a diverged installation is not merged'
     Assert-CoreTrue ($updateScreen -match 'update failed' -and $updateScreen -match 'fatal:') 'Self update: the reason for a failure is shown'
+
+    # -----------------------------------------------------------------------
+    # Home runs the system check once per screen
+    # -----------------------------------------------------------------------
+
+    $script:statusCalls = 0
+    $realSystemStatus = ${function:Get-DevToolsSystemStatus}
+    function Get-DevToolsSystemStatus {
+        $script:statusCalls++
+        $check = [pscustomobject]@{ Id = 'gh-auth'; Label = 'GitHub Login'; Passed = $false; StatusText = 'Not signed in' }
+        return [pscustomobject]@{ RequiredReady = 5; RequiredAttention = 1; OptionalInstalled = 0; OptionalMissing = 0; OverallStatus = 'Almost Ready'; RequiredChecks = @($check); OptionalChecks = @() }
+    }
+    function ShowHomeLanding { }
+    $Config = [pscustomobject]@{ workspacePath = $testRoot; githubOwners = @('acme'); defaultEditor = 'cursor' }
+
+    $homeScreen = @(Show-HomeScreen 6>$null)[-1]
+    Assert-CoreEqual 1 $script:statusCalls 'Home: the system check runs once per screen'
+    Assert-CoreEqual 'fix-primary' @($homeScreen.Actions)[0].Action 'Home: the fix for the failing check is still offered'
+    ${function:Get-DevToolsSystemStatus} = $realSystemStatus
 }
 catch {
     Write-Host "FAIL: Unhandled test error: $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red
