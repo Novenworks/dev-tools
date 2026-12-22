@@ -9,7 +9,8 @@ param(
 
 $script:DevToolsRoot = $PSScriptRoot
 $DevToolsRoot = $script:DevToolsRoot
-$script:DevToolsCommandArgs = @($CommandArgs)
+# Without arguments the parameter is $null, and @($null) would count as one.
+$script:DevToolsCommandArgs = @($CommandArgs | Where-Object { $null -ne $_ })
 
 . (Join-Path $DevToolsRoot 'lib\utils.ps1')
 . (Join-Path $DevToolsRoot 'lib\platform.ps1')
