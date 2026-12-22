@@ -341,6 +341,69 @@ try {
     $failingOutput = Invoke-BackupFlow 'failing'
     Assert-BackupTrue ($failingOutput -match 'Primary: 0/1' -and $failingOutput -notmatch 'Backup complete') 'Backup: a failed commit is not reported as complete'
     Assert-BackupTrue ($failingOutput -match 'hook says no') 'Backup: the reason for a failed commit is shown'
+
+    # A push that fails is remembered, and retried by the next run.
+    $offline = New-FlowRepo 'retry' 'offline'
+    $offlineBare = Join-Path $flowRoot 'offline.git'
+    $null = Invoke-FlowGit $offline @('remote', 'set-url', 'origin', (Join-Path $flowRoot 'missing.git'))
+    Set-Content -LiteralPath (Join-Path $offline 'file.txt') -Value 'two'
+
+    $firstRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($firstRun -match 'Primary: 0/1' -and $firstRun -match 'fatal:') 'Backup: a failed push is reported with its reason'
+
+    $null = Invoke-FlowGit $offline @('remote', 'set-url', 'origin', $offlineBare)
+    $secondRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($secondRun -match '1 saved commit' -and $secondRun -match 'Backup complete') 'Backup: the next run finds and pushes the saved commit'
+    Assert-BackupEqual 'two' (Invoke-FlowGit $offlineBare @('show', 'main:file.txt')) 'Backup: the retried commit reaches GitHub'
+    Assert-BackupTrue ((Invoke-BackupFlow 'retry') -match 'No backup needed') 'Backup: nothing is left to do after a successful retry'
+
+    # A secondary remote added later receives existing history, without a new commit.
+    $null = New-FlowRepo 'retry' 'unlinked'
+    $null = Invoke-FlowGit (Join-Path $flowRoot 'retry/unlinked') @('remote', 'remove', 'origin')
+    $secondaryBare = Join-Path $flowRoot 'offline-secondary.git'
+    git init --quiet --bare $secondaryBare | Out-Null
+    $null = Invoke-FlowGit $offline @('remote', 'add', 'backup', $secondaryBare)
+    $headBefore = Invoke-FlowGit $offline @('rev-parse', 'HEAD')
+    $secondaryRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($secondaryRun -match 'Secondary: 1/1' -and $secondaryRun -match 'Backup complete') 'Backup: a new secondary remote is filled'
+    Assert-BackupEqual $headBefore (Invoke-FlowGit $secondaryBare @('rev-parse', 'main')) 'Backup: the secondary copy matches, with no extra commit'
+    $idleRun = Invoke-BackupFlow 'retry'
+    Assert-BackupTrue ($idleRun -match 'No backup needed' -and $idleRun -match 'Not on GitHub.*unlinked') 'Backup: repositories that are not on GitHub are named'
+
+    # A secret committed earlier but never pushed must not go out on the retry.
+    $committed = New-FlowRepo 'committed-secret' 'committed'
+    Set-Content -LiteralPath (Join-Path $committed '.env') -Value 'PLACEHOLDER=1'
+    $null = Invoke-FlowGit $committed @('add', '.')
+    $null = Invoke-FlowGit $committed @('commit', '--quiet', '-m', 'oops')
+    $committedRun = Invoke-BackupFlow 'committed-secret'
+    Assert-BackupTrue ($committedRun -match 'never pushed add files that look like secrets') 'Backup: an unpushed commit with a secret is stopped'
+    Assert-BackupEqual 'file.txt' (Invoke-FlowGit (Join-Path $flowRoot 'committed.git') @('ls-tree', '-r', '--name-only', 'main')) 'Backup: the committed secret is not pushed'
+
+    # The secondary push sends every branch, so a secret on another branch counts.
+    $sideSecret = New-FlowRepo 'side-secret' 'sidebranch'
+    $null = Invoke-FlowGit $sideSecret @('checkout', '--quiet', '-b', 'wip')
+    Set-Content -LiteralPath (Join-Path $sideSecret '.env') -Value 'PLACEHOLDER=1'
+    $null = Invoke-FlowGit $sideSecret @('add', '.')
+    $null = Invoke-FlowGit $sideSecret @('commit', '--quiet', '-m', 'wip')
+    $null = Invoke-FlowGit $sideSecret @('checkout', '--quiet', 'main')
+    $sideBare = Join-Path $flowRoot 'side-secondary.git'
+    git init --quiet --bare $sideBare | Out-Null
+    $null = Invoke-FlowGit $sideSecret @('remote', 'add', 'backup', $sideBare)
+    $null = Invoke-BackupFlow 'side-secret'
+    Assert-BackupEqual '' (Invoke-FlowGit $sideBare @('branch', '--list')) 'Backup: a secret on another branch does not reach the secondary remote'
+
+    # A branch deleted on GitHub after a merge must not be brought back.
+    $merged = New-FlowRepo 'gone' 'merged'
+    $mergedBare = Join-Path $flowRoot 'merged.git'
+    $null = Invoke-FlowGit $merged @('checkout', '--quiet', '-b', 'feature')
+    Set-Content -LiteralPath (Join-Path $merged 'file.txt') -Value 'two'
+    $null = Invoke-FlowGit $merged @('commit', '--quiet', '-am', 'feature')
+    $null = Invoke-FlowGit $merged @('push', '--quiet', '-u', 'origin', 'feature')
+    $null = Invoke-FlowGit $mergedBare @('branch', '-D', 'feature')
+    $null = Invoke-FlowGit $merged @('fetch', '--quiet', '--prune')
+    $goneRun = Invoke-BackupFlow 'gone'
+    Assert-BackupTrue ($goneRun -match 'GitHub branch was deleted' -and $goneRun -notmatch 'No backup needed') 'Backup: a deleted GitHub branch is explained'
+    Assert-BackupEqual '' (Invoke-FlowGit $mergedBare @('branch', '--list', 'feature')) 'Backup: a deleted GitHub branch is not recreated'
 }
 finally {
     Remove-Item -LiteralPath $flowRoot -Recurse -Force -ErrorAction SilentlyContinue

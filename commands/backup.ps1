@@ -41,7 +41,7 @@ switch ($backupSubCommand) {
 }
 
 ShowCommandScreen -Heading 'Backup Changes' -Description @(
-    'DevTools found repositories with uncommitted changes.'
+    'Save work that exists only on this computer.'
 )
 
 if (-not (Test-RequireGit)) {
@@ -49,7 +49,10 @@ if (-not (Test-RequireGit)) {
     exit 1
 }
 
-$backupItems = @(Get-WorkspaceBackupItems -WorkspacePath $Config.workspacePath)
+$backupConfig = Get-BackupConfig -ConfigObject $Config
+$secondaryLabel = if ($backupConfig.Provider) { Get-BackupProviderDisplayName -Provider $backupConfig.Provider } else { 'Backup' }
+
+$backupItems = @(Get-WorkspaceBackupItems -WorkspacePath $Config.workspacePath -SecondaryRemoteName $backupConfig.RemoteName)
 $changedRepos = @($backupItems | Where-Object { -not $_.BlockReason })
 $blockedRepos = @($backupItems | Where-Object { $_.BlockReason })
 
@@ -72,17 +75,31 @@ if ($changedRepos.Count -eq 0 -and $blockedRepos.Count -gt 0) {
 
 if ($changedRepos.Count -eq 0) {
     ShowSuccess 'Everything looks good. No backup needed right now.'
+
+    $localOnly = @(Get-WorkspaceGitRepos -WorkspacePath $Config.workspacePath | Where-Object {
+        -not (Test-GitRemoteExists -RepoPath $_.FullName -RemoteName 'origin')
+    })
+
+    if ($localOnly.Count -gt 0) {
+        ShowInfo "Not on GitHub, because no 'origin' remote is set: $(($localOnly | ForEach-Object { $_.Name }) -join ', ')"
+    }
+
     Wait-ForKey
     exit 0
 }
-
-$backupConfig = Get-BackupConfig -ConfigObject $Config
-$secondaryLabel = if ($backupConfig.Provider) { Get-BackupProviderDisplayName -Provider $backupConfig.Provider } else { 'Backup' }
 
 ShowSection -Label 'Repositories'
 foreach ($repo in $changedRepos) {
     Write-Host "  $($repo.Name) ($($repo.Branch))" -ForegroundColor Yellow
     Show-BackupFileList -Files $repo.Files
+
+    if ($repo.UnpushedCount -gt 0) {
+        ShowInfo "  $($repo.UnpushedCount) saved commit(s) not on GitHub yet"
+    }
+
+    if ($repo.NeedsSecondary) {
+        ShowInfo "  Not fully copied to $secondaryLabel yet"
+    }
 }
 
 Write-Host ''
@@ -112,7 +129,7 @@ foreach ($repo in $changedRepos) {
     ShowInfo "Saving $($repo.Name)..."
 
     # The approval covers the files shown above, so look again before staging.
-    $current = Get-RepositoryBackupItem -RepoPath $repo.Path -Name $repo.Name
+    $current = Get-RepositoryBackupItem -RepoPath $repo.Path -Name $repo.Name -SecondaryRemoteName $backupConfig.RemoteName
     $changedSinceReview = ''
 
     if ($current -and $current.BlockReason) {
@@ -120,6 +137,9 @@ foreach ($repo in $changedRepos) {
     }
     elseif (@(Get-UnreviewedBackupFiles -Approved $repo -Current $current).Count -gt 0) {
         $changedSinceReview = 'New files appeared after you reviewed the list. Run dev backup again.'
+    }
+    elseif ($current -and ($current.Branch -ne $repo.Branch -or $current.UnpushedCount -gt $repo.UnpushedCount)) {
+        $changedSinceReview = 'Its branch or commits changed after you reviewed the list. Run dev backup again.'
     }
 
     if ($changedSinceReview) {
@@ -132,31 +152,42 @@ foreach ($repo in $changedRepos) {
     Push-Location $repo.Path
     try {
         # Counted before any step can fail, so a failure is never reported as 0/0.
-        $primaryTotal++
+        if ($repo.NeedsPrimary) { $primaryTotal++ }
 
-        $addOutput = (git add . 2>&1 | ForEach-Object { "$_" }) -join "`n"
-        $addExit = $LASTEXITCODE
-        if ($addExit -ne 0) {
-            ShowWarning "Could not prepare $($repo.Name)"
-            Show-BackupError -Output $addOutput
-            $rows += [pscustomobject]@{ Name = $repo.Name; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
-            continue
+        if ($repo.Files.Count -gt 0) {
+            $addOutput = (git add . 2>&1 | ForEach-Object { "$_" }) -join "`n"
+            $addExit = $LASTEXITCODE
+            if ($addExit -ne 0) {
+                ShowWarning "Could not prepare $($repo.Name)"
+                Show-BackupError -Output $addOutput
+                $rows += [pscustomobject]@{ Name = $repo.Name; HasPrimary = $true; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
+                continue
+            }
+
+            $commitOutput = (git commit -m $message 2>&1 | ForEach-Object { "$_" }) -join "`n"
+            $commitExit = $LASTEXITCODE
+            if ($commitExit -ne 0) {
+                ShowWarning "Could not save $($repo.Name)"
+                Show-BackupError -Output $commitOutput
+                $rows += [pscustomobject]@{ Name = $repo.Name; HasPrimary = $true; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
+                continue
+            }
         }
 
-        $commitOutput = (git commit -m $message 2>&1 | ForEach-Object { "$_" }) -join "`n"
-        $commitExit = $LASTEXITCODE
-        if ($commitExit -ne 0) {
-            ShowWarning "Could not save $($repo.Name)"
-            Show-BackupError -Output $commitOutput
-            $rows += [pscustomobject]@{ Name = $repo.Name; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
-            continue
-        }
+        $primaryRowOk = $false
 
-        $primaryResult = Invoke-GitPushToRemote -RepoPath $repo.Path -RemoteName 'origin' -Branch $repo.Branch
-        $primaryRowOk = $primaryResult.Success
+        if ($repo.NeedsPrimary) {
+            $primaryResult = Invoke-GitPushToRemote -RepoPath $repo.Path -RemoteName 'origin' -Branch $repo.Branch
+            $primaryRowOk = $primaryResult.Success
 
-        if ($primaryRowOk) {
-            $primaryOk++
+            if ($primaryRowOk) {
+                $primaryOk++
+                ShowSuccess "Saved: $($repo.Name)"
+            }
+            else {
+                ShowWarning "Could not upload $($repo.Name) to GitHub"
+                Show-BackupError -Output $primaryResult.Output
+            }
         }
 
         $hasSecondary = Test-GitRemoteExists -RepoPath $repo.Path -RemoteName $backupConfig.RemoteName
@@ -179,16 +210,9 @@ foreach ($repo in $changedRepos) {
             }
         }
 
-        if ($primaryRowOk) {
-            ShowSuccess "Saved: $($repo.Name)"
-        }
-        else {
-            ShowWarning "Could not upload $($repo.Name) to GitHub"
-            Show-BackupError -Output $primaryResult.Output
-        }
-
         $rows += [pscustomobject]@{
             Name         = $repo.Name
+            HasPrimary   = $repo.NeedsPrimary
             PrimaryOk    = $primaryRowOk
             HasSecondary = $hasSecondary
             SecondaryOk  = $secondaryRowOk
@@ -204,9 +228,12 @@ ShowSection -Label 'Summary'
 
 foreach ($row in $rows) {
     Write-Host "$($row.Name)" -ForegroundColor Cyan
-    $primaryIcon = if ($row.PrimaryOk) { Get-UiIcon -Name 'pass' } else { Get-UiIcon -Name 'fail' }
-    $primaryColor = if ($row.PrimaryOk) { 'Green' } else { 'Yellow' }
-    Write-Host "  $primaryIcon GitHub" -ForegroundColor $primaryColor
+
+    if ($row.HasPrimary) {
+        $primaryIcon = if ($row.PrimaryOk) { Get-UiIcon -Name 'pass' } else { Get-UiIcon -Name 'fail' }
+        $primaryColor = if ($row.PrimaryOk) { 'Green' } else { 'Yellow' }
+        Write-Host "  $primaryIcon GitHub" -ForegroundColor $primaryColor
+    }
 
     if ($row.HasSecondary) {
         $secondaryIcon = if ($row.SecondaryOk) { Get-UiIcon -Name 'pass' } else { Get-UiIcon -Name 'warn' }
@@ -218,7 +245,9 @@ foreach ($row in $rows) {
     Write-Host ''
 }
 
-ShowInfo "Primary: $primaryOk/$primaryTotal"
+if ($primaryTotal -gt 0) {
+    ShowInfo "Primary: $primaryOk/$primaryTotal"
+}
 if ($secondaryTotal -gt 0) {
     ShowInfo "Secondary: $secondaryOk/$secondaryTotal"
 }

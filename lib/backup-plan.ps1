@@ -81,6 +81,54 @@ function ConvertFrom-GitPorcelainZ {
     return $files
 }
 
+function Get-CommitCountMissingFromRemote {
+    <#
+    .SYNOPSIS
+        Counts commits that no branch on the named remote contains.
+    .DESCRIPTION
+        Uses the local copy of the remote's branches, so it needs no network.
+        -AllBranches checks every local branch instead of only the current one.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$RepoPath,
+        [Parameter(Mandatory = $true)][string]$RemoteName,
+        [switch]$AllBranches
+    )
+
+    $from = if ($AllBranches) { '--branches' } else { 'HEAD' }
+    $result = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @('rev-list', '--count', $from, '--not', "--remotes=$RemoteName")
+
+    # A repository without commits has nothing to push.
+    if (-not $result.Success -or $result.Output -notmatch '^\d+$') { return 0 }
+
+    return [int]$result.Output
+}
+
+function Get-UnpushedSecretFiles {
+    <#
+    .SYNOPSIS
+        Finds secret-looking files added by commits that were never pushed.
+    .DESCRIPTION
+        A file that was committed and later deleted is still in the history.
+        -AllBranches matches the secondary push, which sends every branch.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$RepoPath,
+        [switch]$AllBranches
+    )
+
+    $from = if ($AllBranches) { '--branches' } else { 'HEAD' }
+
+    $result = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @(
+        '-c', 'core.quotepath=false', 'log', $from, '--not', '--remotes', '--diff-filter=ACR', '--name-only', '--format='
+    )
+
+    return @(
+        $result.Lines | Select-Object -Unique | Where-Object { Test-SecretLikeFileName -Path $_ } |
+            ForEach-Object { [pscustomobject]@{ Path = $_; IsNew = $true; IsDeleted = $false } }
+    )
+}
+
 function Get-RepositoryBackupItem {
     <#
     .SYNOPSIS
@@ -88,13 +136,29 @@ function Get-RepositoryBackupItem {
     #>
     param(
         [Parameter(Mandatory = $true)][string]$RepoPath,
-        [Parameter(Mandatory = $true)][string]$Name
+        [Parameter(Mandatory = $true)][string]$Name,
+        [string]$SecondaryRemoteName = ''
     )
 
     $facts = Get-RepositoryFacts -RepoPath $RepoPath -Name $Name
     $unreadable = (-not $facts.IsGitRepository) -or (-not [string]::IsNullOrWhiteSpace($facts.GitError))
 
-    if (-not $facts.IsDirty -and -not $unreadable) {
+    $unpushedCount = 0
+    $needsSecondary = $false
+
+    if (-not $unreadable) {
+        if ($facts.RemoteName -eq 'origin') {
+            $unpushedCount = Get-CommitCountMissingFromRemote -RepoPath $RepoPath -RemoteName 'origin'
+        }
+
+        if ($SecondaryRemoteName -and (Test-GitRemoteExists -RepoPath $RepoPath -RemoteName $SecondaryRemoteName)) {
+            $needsSecondary = (Get-CommitCountMissingFromRemote -RepoPath $RepoPath -RemoteName $SecondaryRemoteName -AllBranches) -gt 0
+        }
+    }
+
+    $needsPrimary = $facts.IsDirty -or $unpushedCount -gt 0
+
+    if (-not $needsPrimary -and -not $needsSecondary -and -not $unreadable) {
         return $null
     }
 
@@ -114,7 +178,7 @@ function Get-RepositoryBackupItem {
             $secretFiles = @($files | Where-Object { $_.IsNew -and -not $_.IsDeleted -and (Test-SecretLikeFileName -Path $_.Path) })
 
             if ($secretFiles.Count -gt 0) {
-                $blockReason = 'It has new files that look like secrets. Add them to .gitignore, or commit them yourself if they are safe to share.'
+                $blockReason = 'It has new files that look like secrets. Add them to .gitignore, or commit and push them yourself if they are safe to share.'
             }
         }
         else {
@@ -122,13 +186,29 @@ function Get-RepositoryBackupItem {
         }
     }
 
+    # Usually a merged pull request. Pushing would bring the deleted branch back.
+    if (-not $blockReason -and -not $facts.IsDirty -and $unpushedCount -gt 0 -and $facts.UpstreamConfigured -and -not $facts.UpstreamExists) {
+        $blockReason = "Its GitHub branch was deleted, and $unpushedCount local commit(s) are not on GitHub. Run dev repos to repair it."
+    }
+
+    if (-not $blockReason -and ($unpushedCount -gt 0 -or $needsSecondary)) {
+        $secretFiles = @(Get-UnpushedSecretFiles -RepoPath $RepoPath -AllBranches:$needsSecondary)
+
+        if ($secretFiles.Count -gt 0) {
+            $blockReason = 'Commits that were never pushed add files that look like secrets. Remove them from those commits, or push yourself if they are safe to share.'
+        }
+    }
+
     return [pscustomobject]@{
-        Name        = $Name
-        Path        = $RepoPath
-        Branch      = $facts.CurrentBranch
-        Files       = $files
-        SecretFiles = $secretFiles
-        BlockReason = $blockReason
+        Name           = $Name
+        Path           = $RepoPath
+        Branch         = $facts.CurrentBranch
+        Files          = $files
+        SecretFiles    = $secretFiles
+        UnpushedCount  = $unpushedCount
+        NeedsPrimary   = $needsPrimary
+        NeedsSecondary = $needsSecondary
+        BlockReason    = $blockReason
     }
 }
 
@@ -187,12 +267,15 @@ function Show-BackupError {
 }
 
 function Get-WorkspaceBackupItems {
-    param([Parameter(Mandatory = $true)][string]$WorkspacePath)
+    param(
+        [Parameter(Mandatory = $true)][string]$WorkspacePath,
+        [string]$SecondaryRemoteName = ''
+    )
 
     $items = @()
 
     foreach ($repo in @(Get-WorkspaceGitRepos -WorkspacePath $WorkspacePath)) {
-        $item = Get-RepositoryBackupItem -RepoPath $repo.FullName -Name $repo.Name
+        $item = Get-RepositoryBackupItem -RepoPath $repo.FullName -Name $repo.Name -SecondaryRemoteName $SecondaryRemoteName
         if ($item) { $items += $item }
     }
 
