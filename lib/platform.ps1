@@ -21,7 +21,7 @@ function Get-FileManagerName {
     switch (Get-DevToolsPlatform) {
         'windows' { return 'Explorer' }
         'macos' { return 'Finder' }
-        default { return 'the file manager' }
+        default { return 'File manager' }
     }
 }
 

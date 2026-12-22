@@ -363,6 +363,11 @@ try {
     Assert-True ($LASTEXITCODE -eq 0 -and $screens -match 'Setup Wizard' -and $screens -match 'Almost Ready|Ready to Build' -and $screens -match 'Quick Actions') 'First run: setup leads to Home, and screens lead to each other'
     Assert-Equal 'acme' (@((Get-DevToolsConfig).githubOwners) -join ',') 'First run: the answers are saved'
 
+    foreach ($screen in @('menu', 'configure')) {
+        $output = '' | & $runner -NoProfile -ExecutionPolicy Bypass -File $core $screen 2>&1 | Out-String
+        Assert-True ($LASTEXITCODE -eq 1 -and $output -match 'no more input') "Screens: $screen stops when input ends"
+    }
+
     $output = '' | & $runner -NoProfile -ExecutionPolicy Bypass -File $core 'not-a-command' 2>&1 | Out-String
     Assert-True ($LASTEXITCODE -eq 1 -and $output -match 'Unknown command') 'Commands: an unknown name is explained'
     $output = '' | & $runner -NoProfile -ExecutionPolicy Bypass -File $core 'open' 'site' '--with' 2>&1 | Out-String

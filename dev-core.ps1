@@ -50,6 +50,33 @@ $script:DevToolsCommandArgs = @($CommandArgs)
 . (Join-Path $DevToolsRoot 'lib\test.ps1')
 . (Join-Path $DevToolsRoot 'lib\self.ps1')
 
+$script:ReadsAfterEnd = 0
+
+function Read-Host {
+    <#
+    .SYNOPSIS
+        Asks for input. Stops DevTools when input has ended, so a menu can never repeat forever.
+    .DESCRIPTION
+        Input ends when DevTools runs from a script or its window closes. A few blank
+        answers are still allowed, so commands that only wait for Enter finish normally.
+    #>
+    param([Parameter(Position = 0)][string]$Prompt)
+
+    $ended = try { [Console]::IsInputRedirected -and [Console]::In.Peek() -eq -1 } catch { $false }
+
+    if ($ended) {
+        $script:ReadsAfterEnd++
+        if ($script:ReadsAfterEnd -gt 20) {
+            Write-Host ''
+            ShowWarning 'DevTools stopped because there was no more input.'
+            exit 1
+        }
+    }
+
+    if ($Prompt) { return (Microsoft.PowerShell.Utility\Read-Host -Prompt $Prompt) }
+    return (Microsoft.PowerShell.Utility\Read-Host)
+}
+
 $commandName = $Command.ToLower()
 
 $configSetup = Initialize-DevToolsConfig
@@ -106,7 +133,7 @@ while ($screen -in @('home', 'menu', 'quick')) {
     $screen = $script:NextScreen
 }
 
-if ($commandName -in @('home', 'menu', 'quick')) { exit 0 }
+if ($commandName -in @('home', 'menu', 'quick')) { exit $(if ($script:ReadsAfterEnd -gt 20) { 1 } else { 0 }) }
 
 $global:LASTEXITCODE = 0
 . $commandFile
@@ -115,6 +142,7 @@ $global:LASTEXITCODE = 0
 # one, so their result is passed on. Others may leave a code from a Git call.
 $reportsResult = $commandName -in @('favorites', 'workspace', 'start', 'summary', 'plugins', 'profile', 'publish', 'open', 'self', 'test', 'deploy')
 $result = $LASTEXITCODE
+if ($script:ReadsAfterEnd -gt 20) { exit 1 }
 
 if ($commandName -eq 'open' -or (-not $reportsResult -and $commandName -notin @('configure', 'settings', 'status', 'repos', 'backup', 'inventory'))) {
     Wait-ForKey
