@@ -186,11 +186,6 @@ function Get-DevToolsSystemStatus {
     }
 }
 
-function Get-DevToolsHealthChecks {
-    $status = Get-DevToolsSystemStatus
-    return @($status.RequiredChecks + $status.OptionalChecks)
-}
-
 function Invoke-DoctorInteractiveFixes {
     $maxPasses = 3
 
@@ -256,11 +251,6 @@ function Invoke-DoctorInteractiveFixes {
             break
         }
     }
-}
-
-function Show-HomeSystemStatus {
-    # Deprecated: use Show-HomeScreen in lib/home.ps1
-    return (Get-DevToolsSystemStatus)
 }
 
 function Show-DoctorCheckResults {

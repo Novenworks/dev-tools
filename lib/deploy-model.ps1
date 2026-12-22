@@ -41,17 +41,6 @@ function Get-DeploymentStatusLabel {
     return $Status
 }
 
-function Get-DeploymentStatusSummary {
-    param([string]$Status)
-
-    $catalog = Get-DeploymentStatusCatalog
-    if ($catalog.ContainsKey($Status)) {
-        return $catalog[$Status].Summary
-    }
-
-    return 'No additional detail available.'
-}
-
 function Test-VercelRandomSuffix {
     <#
     .SYNOPSIS

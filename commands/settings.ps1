@@ -8,9 +8,8 @@ function Show-SettingsMenu {
         Write-Host '  2  GitHub Owners'
         Write-Host '  3  Default Editor'
         Write-Host '  4  Backup Commit Message'
-        Write-Host '  5  Automatic Updates'
-        Write-Host '  6  About DevTools'
-        Write-Host '  7  Back'
+        Write-Host '  5  About DevTools'
+        Write-Host '  6  Back'
         Write-Host ''
 
         $choice = Read-Host 'Choose an option'
@@ -44,29 +43,11 @@ function Show-SettingsMenu {
                 Wait-ForKey
             }
             '5' {
-                $current = if ($Config.autoUpdate) { 'On' } else { 'Off' }
-                Write-Host 'Automatic Updates' -ForegroundColor Cyan
-                Write-Host ''
-                Write-Host 'Current' -ForegroundColor DarkGray
-                Write-Host "  $current" -ForegroundColor DarkGray
-                Write-Host ''
-                Write-Host 'Press Enter to keep.' -ForegroundColor DarkGray
-                Write-Host 'Type on or off to change it.' -ForegroundColor DarkGray
-                Write-Host ''
-                $input = Read-Host 'Automatic Updates'
-                if (-not [string]::IsNullOrWhiteSpace($input)) {
-                    $enabled = $input.Trim().ToLower() -in @('on', 'true', 'yes', 'y', '1')
-                    $script:Config = Update-DevToolsConfig -Updates @{ autoUpdate = $enabled }
-                }
-                Show-SavedConfiguration
-                Wait-ForKey
-            }
-            '6' {
                 ShowContextHeader -Clear
                 ShowAboutScreen
                 Wait-ForKey
             }
-            '7' { return }
+            '6' { return }
             default {
                 ShowWarning 'Please choose a number from the menu.'
                 Wait-ForKey -Message 'Press Enter to try again'

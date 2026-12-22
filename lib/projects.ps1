@@ -180,14 +180,6 @@ function Open-ProjectWithEditor {
     ShowSuccess 'Have a productive coding session.'
 }
 
-function Open-WorkspaceProject {
-    param(
-        [Parameter(Mandatory = $true)]$Project
-    )
-
-    Open-ProjectWithEditor -Project $Project
-}
-
 function Resolve-ProjectFromQuery {
     param(
         [Parameter(Mandatory = $true)][string]$Query

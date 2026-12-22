@@ -9,14 +9,6 @@ function Test-DevToolsInstallationRoot {
     return (Test-Path -LiteralPath $devCmdPath) -and (Test-Path -LiteralPath $devCorePath)
 }
 
-function Get-DevToolsCoreScriptPath {
-    param(
-        [Parameter(Mandatory = $true)][string]$Root
-    )
-
-    return Join-Path $Root 'dev-core.ps1'
-}
-
 function Get-DevToolsRoot {
     <#
     .SYNOPSIS
@@ -49,20 +41,6 @@ function Get-DevToolsRoot {
     }
 
     return $null
-}
-
-function Get-CommandPath {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Name
-    )
-
-    $command = Get-Command $Name -ErrorAction SilentlyContinue
-    if (-not $command) {
-        return $null
-    }
-
-    return $command.Source
 }
 
 function Test-CommandExists {

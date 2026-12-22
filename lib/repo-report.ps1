@@ -7,11 +7,6 @@ function Get-RepositoryReportDirectory {
     return Join-Path $DevToolsRoot 'reports\repositories'
 }
 
-function Get-RepositoryReportPath {
-    param([string]$Extension = 'json')
-    return Join-Path (Get-RepositoryReportDirectory) "latest.$Extension"
-}
-
 function ConvertTo-RepositoryReportEntry {
     <#
     .SYNOPSIS

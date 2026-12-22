@@ -171,5 +171,4 @@ function Show-SavedConfiguration {
     ShowInfo "Owners: $(@($Config.githubOwners) -join ', ')"
     ShowInfo "Editor: $(Get-EditorDisplayName -Editor $Config.defaultEditor)"
     ShowInfo "Backup message: $($Config.autoBackupMessage)"
-    ShowInfo "Automatic updates: $(if ($Config.autoUpdate) { 'On' } else { 'Off' })"
 }
