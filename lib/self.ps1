@@ -233,7 +233,11 @@ function Add-DevToolsRootToUserPath {
         $existing = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
         if ($existing) {
             $target = Get-DevToolsLinkTarget -Path $link
-            if (-not $target -or ((Test-Path -LiteralPath $target) -and $target -notmatch '/bin/dev$')) {
+            $isOther = -not $target
+            if ($target -and (Test-Path -LiteralPath $target)) {
+                $isOther = -not (Test-DevToolsInstallationRoot -Path (Split-Path -Parent (Split-Path -Parent $target)))
+            }
+            if ($isOther) {
                 throw "$link already exists and is not DevTools. Move it, then install again."
             }
             Remove-Item -LiteralPath $link -Force
