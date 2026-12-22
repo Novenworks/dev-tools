@@ -371,6 +371,7 @@ Assert-DeployTrue ($reportJson -notmatch '(?i)token|authorization|bearer|secret'
 $script:MockGhRepositories = @{}
 $script:MockGhContents = @{}
 $script:MockGhFailures = @{}
+$script:MockDeploymentLookupError = ''
 $script:MockVercelProjects = @()
 $script:MockVercelDeployments = @()
 $script:MockApiCalls = @()
@@ -381,6 +382,7 @@ function Reset-MockServices {
     $script:MockGhRepositories = @{}
     $script:MockGhContents = @{}
     $script:MockGhFailures = @{}
+    $script:MockDeploymentLookupError = ''
     $script:MockVercelProjects = @()
     $script:MockVercelDeployments = @()
     $script:MockApiCalls = @()
@@ -491,6 +493,10 @@ function Invoke-VercelApi {
 
         $script:MockVercelProjects += $project
         return [pscustomobject]@{ Success = $true; Data = $project; Error = $null; AuthRequired = $false; RateLimited = $false; NotFound = $false; Conflict = $false; StatusCode = 200 }
+    }
+
+    if ($Method -eq 'GET' -and $Path -eq '/v6/deployments' -and $script:MockDeploymentLookupError) {
+        return [pscustomobject]@{ Success = $false; Data = $null; Error = $script:MockDeploymentLookupError; AuthRequired = $false; RateLimited = $true; NotFound = $false; Conflict = $false; StatusCode = 429 }
     }
 
     if ($Method -eq 'GET' -and $Path -eq '/v6/deployments') {
@@ -759,6 +765,39 @@ foreach ($case in @(
     Assert-DeployEqual 'ACTION_FAILED' $lateAction.Status "Ownership: a late project linked to $($case.Label) is refused"
     Assert-DeployEqual 0 (Get-MockMutatingCallCount) "Ownership: nothing is deployed to a project linked to $($case.Label)"
 }
+
+# ---------------------------------------------------------------------------
+# A failed deployment lookup is not the same as "never deployed"
+# ---------------------------------------------------------------------------
+
+Reset-MockServices
+Add-MockRepository -Name 'Live-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_live' -Name 'live-demo' -Org 'Novenworks' -Repo 'Live-Demo')
+$neverDeployedAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+Assert-DeployEqual 'NO_PRODUCTION_DEPLOYMENT' @($neverDeployedAudit.Candidates)[0].Status 'Lookup: a successful empty answer still means never deployed'
+
+$script:MockDeploymentLookupError = 'Vercel rate limit reached.'
+$lookupAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+$lookupCandidate = @($lookupAudit.Candidates)[0]
+Assert-DeployEqual 'UNKNOWN' $lookupCandidate.Status 'Lookup: a failed lookup is UNKNOWN'
+Assert-DeployEqual 'Vercel rate limit reached.' $lookupCandidate.Error 'Lookup: the reason is kept'
+$null = Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Lookup: sync does not deploy after a failed lookup'
+
+# The lookup fails after the plan was approved.
+$approvedPlan = New-DeploymentPlan -Candidates $neverDeployedAudit.Candidates
+$lateResults = @(Invoke-DeploymentSyncApply -Plan $approvedPlan -DeploymentConfig $deploymentConfig 6>$null)
+Assert-DeployEqual 'ACTION_FAILED' $lateResults[0].Status 'Lookup: a failed check during sync stops that project'
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Lookup: a failed check during sync starts no deployment'
+
+# A project DevTools just created keeps its CREATED status.
+Reset-MockServices
+Add-MockRepository -Name 'Fresh-Demo'
+$freshAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+$script:MockDeploymentLookupError = 'Vercel rate limit reached.'
+$freshAction = Invoke-DeploymentCreateAction -Candidate @($freshAudit.Candidates)[0] -DeploymentConfig $deploymentConfig 6>$null
+Assert-DeployEqual 'CREATED' $freshAction.Status 'Lookup: a new project is reported as created'
+Assert-DeployEqual 0 @($script:MockApiCalls | Where-Object { $_ -eq 'POST /v13/deployments' }).Count 'Lookup: no second deployment is started for a new project'
 
 # ---------------------------------------------------------------------------
 # Missing Vercel authentication

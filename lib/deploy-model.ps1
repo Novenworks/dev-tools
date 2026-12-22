@@ -280,6 +280,7 @@ function Get-DeploymentStatus {
         $Deployment,
         [string]$ExpectedBranch,
         [string]$RepositoryFullName,
+        [string]$DeploymentLookupError,
         [switch]$AuthRequired
     )
 
@@ -329,6 +330,11 @@ function Get-DeploymentStatus {
             Status = 'PRODUCTION_BRANCH_MISMATCH'
             Detail = "Vercel deploys from '$($project.ProductionBranch)' but '$ExpectedBranch' was expected."
         }
+    }
+
+    # A failed lookup is not proof that nothing is deployed.
+    if (-not [string]::IsNullOrWhiteSpace($DeploymentLookupError)) {
+        return [pscustomobject]@{ Status = 'UNKNOWN'; Detail = 'DevTools could not check this project for a production deployment. Try again later.' }
     }
 
     if ($null -eq $Deployment -or [string]::IsNullOrWhiteSpace([string]$Deployment.Id)) {

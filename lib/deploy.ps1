@@ -276,6 +276,7 @@ function Invoke-DeploymentAudit {
             $deployability = [pscustomobject]@{ Deployable = $false; Framework = 'Unknown'; Reason = $errorMessage; Indicators = @() }
         }
 
+        $lookupError = ''
         $match = $null
         if ($matchTable.ContainsKey([string]$repository.FullName)) {
             $match = $matchTable[[string]$repository.FullName]
@@ -292,13 +293,16 @@ function Invoke-DeploymentAudit {
                         $deployment = $latest.Deployment
                     }
                     else {
-                        $errorMessage = $latest.Error
+                        $lookupError = [string]$latest.Error
+                        if (-not $lookupError) { $lookupError = 'Vercel did not answer.' }
                     }
                 }
             }
             catch {
-                $errorMessage = $_.Exception.Message
+                $lookupError = $_.Exception.Message
             }
+
+            if ($lookupError) { $errorMessage = $lookupError }
         }
 
         $classification = Get-DeploymentStatus `
@@ -308,6 +312,7 @@ function Invoke-DeploymentAudit {
             -Deployment $deployment `
             -ExpectedBranch $expectedBranch `
             -RepositoryFullName ([string]$repository.FullName) `
+            -DeploymentLookupError $lookupError `
             -AuthRequired:$authRequired
 
         $candidates += New-DeploymentCandidate `
@@ -661,7 +666,13 @@ function Invoke-DeploymentTriggerAction {
     # counts, so a preview build is never mistaken for the production one.
     $existing = Get-VercelProjectDeploymentCount -ProjectId $Project.Id -TeamId $TeamId -ProductionOnly:(-not $CreatedNow)
 
-    if ($existing.Success -and $existing.Count -gt 0 -and $existing.Deployment) {
+    if (-not $existing.Success) {
+        # Starting one anyway could deploy over a build that is already running.
+        $status = if ($CreatedNow) { 'CREATED' } else { 'ACTION_FAILED' }
+        return [pscustomobject]@{ Status = $status; Detail = 'DevTools could not check for an existing deployment, so it did not start one.'; Error = $existing.Error; Deployment = $null }
+    }
+
+    if ($existing.Count -gt 0 -and $existing.Deployment) {
         $deployment = $existing.Deployment
         ShowInfo 'Vercel already started a deployment. Watching it instead of starting another.'
     }

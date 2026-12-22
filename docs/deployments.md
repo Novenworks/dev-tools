@@ -192,7 +192,7 @@ Definitive Git-integration matches are resolved first across the whole portfolio
 | `SKIPPED` | Skipped by the eligibility rules. |
 | `AMBIGUOUS_MATCH` | More than one Vercel project could belong to this repository. |
 | `AUTH_REQUIRED` | Vercel authentication is needed before this can be checked. |
-| `UNKNOWN` | DevTools could not determine the state. |
+| `UNKNOWN` | DevTools could not determine the state, for example because a Vercel lookup failed. Nothing is deployed. |
 
 ---
 
