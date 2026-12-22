@@ -17,7 +17,7 @@ $testRoot = Join-Path ([System.IO.Path]::GetTempPath()) "devtools-workspace-$([g
 $DevToolsRoot = Join-Path $testRoot 'tool'
 $script:DevToolsRoot = $DevToolsRoot
 New-Item -ItemType Directory -Force -Path $DevToolsRoot | Out-Null
-foreach ($item in @('lib', 'commands', 'examples', 'bin', 'dev-core.ps1', 'dev.cmd', 'config.example.json', 'VERSION')) {
+foreach ($item in @('lib', 'commands', 'examples', 'bin', 'dev-core.ps1', 'install.ps1', 'dev.cmd', 'config.example.json', 'VERSION')) {
     Copy-Item -LiteralPath (Join-Path $ProjectRoot $item) -Destination $DevToolsRoot -Recurse
 }
 
@@ -174,6 +174,17 @@ try {
     Assert-Equal 'pnpm run dev' (Get-DevServerCommand -ProjectPath $site.FullName).Command 'Dev server: uses the package manager of the project'
     Remove-Item -LiteralPath (Join-Path $site.FullName 'pnpm-lock.yaml')
 
+    # A command written by hand can still run a script that changes later.
+    $scripted = New-TestProject -Name 'scripted' -Files @{ '.devtools.json' = '{"dev":"npm run dev"}'; 'package.json' = '{"scripts":{"predev":"npm run check","dev":"vite","check":"tsc","other":"rm x"}}' }
+    $first = Get-DevServerCommand -ProjectPath $scripted.FullName
+    Assert-Equal 'npm run check && vite; tsc' $first.Runs 'Dev server: scripts are followed to what they run'
+    Set-Content -LiteralPath (Join-Path $scripted.FullName 'package.json') -Value '{"scripts":{"predev":"npm run check","dev":"vite","check":"changed","other":"rm x"}}'
+    Assert-True ((Get-DevServerCommand -ProjectPath $scripted.FullName).Fingerprint -ne $first.Fingerprint) 'Dev server: a changed script needs approval again'
+    Assert-Equal '' (Get-PackageScriptRuns -ProjectPath $scripted.FullName -Command 'python dev.py') 'Dev server: other commands do not use package.json'
+
+    Set-Content -LiteralPath (Join-Path $scripted.FullName '.devtools.json') -Value '{"workflows":{"go":["rnu: x"]}}'
+    Assert-Equal 1 (Invoke-StartCommand -Arguments @('scripted', '--workflow', 'go') 6>$null) 'Start: a workflow without valid steps is a failure'
+
     $script:launched = @()
     Set-Answers @('n')
     $code = Invoke-StartCommand -Arguments @('site') 6>$null
@@ -256,6 +267,21 @@ try {
     $Config = $script:Config
     Assert-Equal 0 (Invoke-WorkspaceCommand -Arguments @('remove', 'client work') 6>$null) 'Workspaces: remove'
     Assert-True (Test-Path -LiteralPath $second) 'Workspaces: removing leaves the folder alone'
+
+    # Forgetting the active workspace must not write its settings over "default".
+    foreach ($step in @(@('save', 'work'), @('use', 'default'), @('use', 'work'))) {
+        $null = Invoke-WorkspaceCommand -Arguments $step 6>$null
+        $Config = $script:Config
+    }
+    $script:Config = Update-DevToolsConfig -Updates @{ workspacePath = $second }
+    $Config = $script:Config
+    $null = Invoke-WorkspaceCommand -Arguments @('remove', 'work') 6>$null
+    $Config = $script:Config
+    $null = Invoke-WorkspaceCommand -Arguments @('use', 'default') 6>$null
+    $Config = $script:Config
+    Assert-Equal $workspace (Get-DevToolsConfig).workspacePath 'Workspaces: removing the active one leaves default as it was'
+    $null = Invoke-WorkspaceCommand -Arguments @('remove', 'default-2') 6>$null
+    $Config = $script:Config
     Assert-True ((Get-DevToolsConfig).deployments.provider -eq 'vercel') 'Workspaces: other settings are untouched'
     $Config = Get-DevToolsConfig
 
@@ -279,6 +305,26 @@ try {
     Assert-Equal 0 (Invoke-PublishFlow -Query 'blog' 6>$null) 'Publish: uploads after approval'
     Assert-Equal (Invoke-TestGit $blog.FullName @('rev-parse', 'HEAD')) (Invoke-TestGit $remote @('rev-parse', 'main')) 'Publish: the remote has the commit'
 
+    # Quotes and options in a message are only text, also on Windows PowerShell 5.1.
+    foreach ($message in @('Fix "quoted words" here', 'Explain "git --amend" and --no-verify', "# Caf$([char]0xE9)")) {
+        $before = Invoke-TestGit $blog.FullName @('rev-list', '--count', 'HEAD')
+        Add-Content -LiteralPath (Join-Path $blog.FullName 'index.html') -Value $message
+        Set-Answers @($message, 'y', 'n')
+        $null = Invoke-PublishFlow -Query 'blog' 6>$null
+        Assert-Equal $message (Invoke-DevToolsGit -RepoPath $blog.FullName -GitArgs @('log', '-1', '--format=%s')).Output "Publish: keeps the message exactly: $message"
+        Assert-Equal ([int]$before + 1) ([int](Invoke-TestGit $blog.FullName @('rev-list', '--count', 'HEAD'))) 'Publish: adds one commit and rewrites none'
+    }
+
+    $hook = Join-Path $blog.FullName '.git/hooks/pre-commit'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $hook) | Out-Null
+    [System.IO.File]::WriteAllText($hook, "#!/bin/sh`nexit 1`n")
+    if (-not (Test-DevToolsIsWindows)) { & chmod +x $hook }
+    Add-Content -LiteralPath (Join-Path $blog.FullName 'index.html') -Value 'refused'
+    Set-Answers @('Refused', 'y')
+    Assert-Equal 1 (Invoke-PublishFlow -Query 'blog' 6>$null) 'Publish: a commit that Git refuses is a failure'
+    Remove-Item -LiteralPath $hook
+    $null = Invoke-TestGit $blog.FullName @('checkout', '--quiet', 'HEAD', '--', '.')
+
     Set-Content -LiteralPath (Join-Path $blog.FullName '.env') -Value 'X=placeholder'
     Set-Answers @()
     $screen = & { $script:code = Invoke-PublishFlow -Query 'blog' } 6>&1 | Out-String
@@ -293,6 +339,18 @@ try {
     $null = Invoke-TestGit $old.FullName @('commit', '--quiet', '-m', 'remove it')
     $screen = & { $script:code = Invoke-PublishFlow -Query 'old-secret' } 6>&1 | Out-String
     Assert-True ($script:code -eq 1 -and $screen -match 'history contains files that look like secrets') 'Publish: a secret deleted later is still found'
+
+    # A private copy that already has the secret does not make it safe to publish.
+    $null = Invoke-TestGit $old.FullName @('update-ref', 'refs/remotes/backup/main', 'HEAD')
+    $screen = & { $script:code = Invoke-PublishFlow -Query 'old-secret' } 6>&1 | Out-String
+    Assert-True ($script:code -eq 1 -and $screen -match 'history contains files that look like secrets') 'Publish: a secret on a backup remote is still found'
+    $null = Invoke-TestGit $old.FullName @('remote', 'add', 'origin', $remote)
+    Assert-True ((Get-PublishPlan -Project $old).BlockReason -match 'history contains files') 'Publish: only what GitHub has counts as published'
+    $null = Invoke-TestGit $old.FullName @('update-ref', 'refs/remotes/origin/main', 'HEAD')
+    Assert-Equal 0 @((Get-PublishPlan -Project $old).SecretFiles).Count 'Publish: history that is already on GitHub does not block'
+
+    $brackets = New-TestProject -Name 'app[1]' -Files @{ 'a.txt' = 'a' } -Git
+    Assert-True (Get-PublishPlan -Project $brackets).IsRepository 'Publish: brackets in a folder name are only text'
 
     $fresh = New-TestProject -Name 'fresh' -Files @{ 'a.txt' = 'a' } -Git
     $script:ghCalls = @()
@@ -311,7 +369,7 @@ try {
     # -----------------------------------------------------------------------
 
     $summary = (Get-ProjectSummaryLines -Activity (Get-ProjectActivity -Project $blog)) -join "`n"
-    Assert-True ($summary -match '1 commit\(s\) in the last 14 days' -and $summary -match 'First version') 'Summary: recent commits are listed'
+    Assert-True ($summary -match '4 commit\(s\) in the last 14 days' -and $summary -match 'First version') 'Summary: recent commits are listed'
     Assert-True ($summary -match '1 file\(s\) not committed yet: \.env') 'Summary: unfinished work is listed'
     Assert-True ((Get-ProjectSummaryLines -Activity (Get-ProjectActivity -Project $site)) -join ' ' -match 'not a Git repository') 'Summary: works for a plain folder'
 
@@ -390,6 +448,10 @@ try {
 
     $run = Invoke-DevToolsProcess -Arguments @('not-a-command')
     Assert-True ($run.Code -eq 1 -and $run.Text -match 'Unknown command') 'Commands: an unknown name is explained'
+    foreach ($name in @('workspace', 'favorites', 'plugins', 'self')) {
+        $run = Invoke-DevToolsProcess -Arguments @($name)
+        Assert-True ($run.Text -notmatch 'Usage:|null-valued') "Commands: dev $name works without anything after it"
+    }
     $run = Invoke-DevToolsProcess -Arguments @('open', 'site', '--with')
     Assert-True ($run.Code -eq 1 -and $run.Text -match 'Usage: dev open') 'Commands: options reach the command'
 
@@ -403,6 +465,22 @@ try {
     Remove-Item -LiteralPath (Join-Path $DevToolsRoot 'VERSION')
     $screen = & { $script:code = Invoke-DevToolsInstallScript -Root $DevToolsRoot } 6>&1 | Out-String
     Assert-True ($script:code -eq 1 -and $screen -match 'Missing: VERSION' -and $screen -notmatch 'is installed') 'Install: an incomplete copy is refused'
+    $installer = & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File (Join-Path $DevToolsRoot 'install.ps1') 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 1 -and $installer -match 'releases/latest') 'Install: the installer says where to get a complete copy'
+
+    if (-not (Test-DevToolsIsWindows)) {
+        . (Join-Path $DevToolsRoot 'lib/self.ps1')
+        $other = Join-Path $testRoot 'other/bin/dev'
+        $link = Join-Path $testRoot 'home/dev'
+        function Get-DevToolsLinkPath { return $link } # Never the real home folder.
+        function Test-DevToolsRootInUserPath { param($Root) return $false }
+        foreach ($path in @($other, $link)) { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null }
+        Set-Content -LiteralPath $other -Value 'other'
+        $null = New-Item -ItemType SymbolicLink -Path $link -Target $other
+        $refused = $false
+        try { $null = Add-DevToolsRootToUserPath -Root $DevToolsRoot } catch { $refused = $true }
+        Assert-True ($refused -and (Get-Content -LiteralPath $link) -eq 'other') 'Install: a dev command from another tool is never replaced'
+    }
 }
 catch {
     Write-Host "FAIL: Unhandled test error: $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red
