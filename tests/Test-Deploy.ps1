@@ -712,7 +712,14 @@ Assert-DeployEqual 3 @($resilientAudit.Candidates).Count 'Resilience: one failin
 
 $brokenCandidate = @($resilientAudit.Candidates | Where-Object { $_.GithubRepo -eq 'Broken-Demo' })[0]
 Assert-DeployTrue (-not [string]::IsNullOrWhiteSpace([string]$brokenCandidate.Error)) 'Resilience: the failing repository records its error'
-Assert-DeployEqual 'NOT_DEPLOYABLE' $brokenCandidate.Status 'Resilience: an uninspectable repository is never proposed for creation'
+Assert-DeployEqual 'UNKNOWN' $brokenCandidate.Status 'Resilience: a GitHub error is UNKNOWN, not "not deployable"'
+Assert-DeployEqual 'Review' (Get-DeploymentActionForCandidate -Candidate $brokenCandidate) 'Resilience: an uninspectable repository is never proposed for creation'
+
+Reset-MockServices
+Add-MockRepository -Name 'Package-Demo' -Files @('package.json') -Directories @('src')
+$script:MockGhFailures['repos/Novenworks/Package-Demo/contents/package.json'] = 'GitHub API rate limit reached.'
+$packageAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+Assert-DeployEqual 'UNKNOWN' @($packageAudit.Candidates)[0].Status 'Resilience: a failed package.json read is UNKNOWN'
 Assert-DeployEqual 'MISSING_VERCEL_PROJECT' (@($resilientAudit.Candidates | Where-Object { $_.GithubRepo -eq 'Working-Demo' })[0]).Status 'Resilience: healthy repositories are still classified'
 
 Reset-MockServices
@@ -765,6 +772,52 @@ foreach ($case in @(
     Assert-DeployEqual 'ACTION_FAILED' $lateAction.Status "Ownership: a late project linked to $($case.Label) is refused"
     Assert-DeployEqual 0 (Get-MockMutatingCallCount) "Ownership: nothing is deployed to a project linked to $($case.Label)"
 }
+
+# ---------------------------------------------------------------------------
+# A mistyped mapping needs review, not a new project
+# ---------------------------------------------------------------------------
+
+Reset-MockServices
+Add-MockRepository -Name 'Mapped-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_real' -Name 'real-name' -Org 'Novenworks' -Repo 'Unrelated')
+$typoConfig = New-MockTestConfig
+$typoConfig.deployments.projectMappings = @{ 'Mapped-Demo' = 'reel-name' }
+$typoDeployment = Get-DeploymentConfig -ConfigObject $typoConfig
+$typoAudit = Invoke-DeploymentAudit -ConfigObject $typoConfig -DeploymentConfig $typoDeployment -Quiet
+Assert-DeployEqual 'MAPPING_NOT_FOUND' @($typoAudit.Candidates)[0].Status 'Mapping: a mapping to a missing project is reported'
+Assert-DeployTrue (@($typoAudit.Candidates)[0].Detail -match 'reel-name') 'Mapping: the mistyped name is shown'
+$null = Invoke-DeploymentSyncCommand -ConfigObject $typoConfig 6>$null
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Mapping: sync creates nothing for a mistyped mapping'
+
+# ---------------------------------------------------------------------------
+# Exit codes
+# ---------------------------------------------------------------------------
+
+$script:MockHealth = @{ StatusCode = 200; Healthy = $true }
+function Test-DeploymentUrlHealth {
+    param([string]$Url, [int]$TimeoutSeconds = 10)
+    return [pscustomobject]@{ Checked = $true; StatusCode = $script:MockHealth.StatusCode; Healthy = $script:MockHealth.Healthy; Error = $null }
+}
+
+Reset-MockServices
+Add-MockRepository -Name 'Exit-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_exit' -Name 'exit-demo' -Org 'Novenworks' -Repo 'Exit-Demo')
+$script:MockVercelDeployments = @([pscustomobject]@{ uid = 'dpl_exit'; projectId = 'prj_exit'; readyState = 'READY'; url = 'exit.vercel.app'; target = 'production' })
+Assert-DeployEqual 0 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: verify is 0 when every site is live'
+$script:MockHealth = @{ StatusCode = 500; Healthy = $false }
+Assert-DeployEqual 1 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: verify is 1 when a site answers with an error'
+Assert-DeployEqual 0 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig -SkipHttp 6>$null) 'Exit code: verify --no-http ignores the site response'
+$script:MockHealth = @{ StatusCode = 401; Healthy = $false }
+Assert-DeployEqual 0 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: a private site still counts as live'
+$script:MockVercelDeployments[0].readyState = 'ERROR'
+Assert-DeployEqual 1 (Invoke-DeploymentVerifyCommand -ConfigObject $testConfig 6>$null) 'Exit code: verify is 1 when the last deployment failed'
+
+$realStart = ${function:Start-VercelProductionDeployment}
+function Start-VercelProductionDeployment { return [pscustomobject]@{ Success = $false; Deployment = $null; Error = 'Refused.' } }
+$script:MockVercelDeployments = @()
+Assert-DeployEqual 1 (Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null) 'Exit code: sync is 1 when a deployment could not start'
+${function:Start-VercelProductionDeployment} = $realStart
+Assert-DeployEqual 0 (Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null) 'Exit code: sync is 0 when everything is live'
 
 # ---------------------------------------------------------------------------
 # A failed deployment lookup is not the same as "never deployed"

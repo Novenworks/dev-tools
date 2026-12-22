@@ -8,7 +8,10 @@ All notable changes to DevTools are documented here.
 
 - `dev backup` lists the files it will save before asking
 - `dev backup` includes commits that were saved but never pushed, to GitHub or to the secondary remote
-- New deployment status `LINKED_TO_OTHER_REPOSITORY`
+- New deployment statuses `LINKED_TO_OTHER_REPOSITORY` and `MAPPING_NOT_FOUND`
+- `dev deploy sync` and `dev deploy verify` return exit code 1 when something is not confirmed live. Scripts that relied on 0 need to account for this
+- Fetches no longer wait for a typed username or password. Sign in with GitHub CLI or your credential manager first
+- Settings no longer offers Automatic Updates, which never did anything. The `autoUpdate` key stays reserved
 
 ### Fixed
 
@@ -17,6 +20,15 @@ All notable changes to DevTools are documented here.
 - `dev backup` no longer says "Backup complete" after a failed commit, and shows why Git failed
 - `dev deploy` no longer reports or deploys to a Vercel project that is connected to a different repository
 - `dev deploy` no longer treats a failed Vercel lookup as "never deployed"
+- `dev deploy` reports a GitHub error as `UNKNOWN` instead of `NOT_DEPLOYABLE`
+- `dev deploy` no longer plans a new project when a `projectMappings` entry is misspelled
+- Remote URLs are shown without the username, password, or token stored in them
+- `dev configure`, `dev doctor`, `dev help`, `dev self`, and `dev test` work when `config.json` is damaged. The damaged file is kept as a copy
+- `dev configure` keeps the settings it does not ask about, such as `deployments` and `backup`
+- `dev sync` no longer freezes on a remote that stops responding
+- `dev clone` warns when a folder already holds a repository from a different owner
+- `dev self update` never creates a merge, and shows why an update failed
+- Home runs its system check once per screen instead of three times
 
 ## v0.5.0
 

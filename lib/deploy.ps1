@@ -273,7 +273,7 @@ function Invoke-DeploymentAudit {
         }
         catch {
             $errorMessage = $_.Exception.Message
-            $deployability = [pscustomobject]@{ Deployable = $false; Framework = 'Unknown'; Reason = $errorMessage; Indicators = @() }
+            $deployability = [pscustomobject]@{ Deployable = $false; Framework = 'Unknown'; Reason = $errorMessage; Indicators = @(); Error = $errorMessage }
         }
 
         $lookupError = ''
@@ -897,6 +897,11 @@ function Invoke-DeploymentSyncCommand {
     Write-Host ''
     ShowInfo 'Future merges to the production branch now deploy automatically through Vercel.'
 
+    # Scripts rely on the exit code, so anything not confirmed live is a failure.
+    if (@($applied | Where-Object { $_.Status -notin @('CREATED_AND_DEPLOYED', 'READY') }).Count -gt 0) {
+        return 1
+    }
+
     return 0
 }
 
@@ -930,6 +935,7 @@ function Invoke-DeploymentVerifyCommand {
     $checkHttp = $deploymentConfig.HttpHealthCheck -and -not $SkipHttp
     $verified = @($audit.Candidates | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.VercelProjectName) })
 
+    $unhealthyUrls = 0
     Write-Host ''
 
     foreach ($candidate in $verified) {
@@ -942,6 +948,9 @@ function Invoke-DeploymentVerifyCommand {
 
             if ($checkHttp -and $candidate.Status -eq 'READY') {
                 $health = Test-DeploymentUrlHealth -Url $candidate.ProductionUrl
+
+                # 401 and 403 mean the site answered but is private.
+                if (-not $health.Healthy -and $health.StatusCode -notin @(401, 403)) { $unhealthyUrls++ }
 
                 if ($health.Checked -and $health.StatusCode -gt 0) {
                     $candidate.HttpStatus = $health.StatusCode
@@ -969,6 +978,14 @@ function Invoke-DeploymentVerifyCommand {
     Show-DeploymentWarnings -Warnings $audit.Warnings
 
     Show-DeploymentReportLocation -SaveResult (Save-DeploymentAuditReport -Audit $audit -Operation 'verify')
+
+    # Scripts rely on the exit code: 0 means every matched project was checked and is live.
+    $notReady = @($verified | Where-Object { $_.Status -notin @('READY', 'NOT_DEPLOYABLE') })
+    $notChecked = @($audit.Candidates | Where-Object { $_.Status -in @('UNKNOWN', 'AUTH_REQUIRED') })
+
+    if ($audit.AuthRequired -or $notReady.Count -gt 0 -or $notChecked.Count -gt 0 -or $unhealthyUrls -gt 0) {
+        return 1
+    }
 
     return 0
 }

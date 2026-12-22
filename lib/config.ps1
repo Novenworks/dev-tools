@@ -82,7 +82,12 @@ function Import-DevToolsConfigRaw {
         throw 'config.json not found. Run dev to create and configure it automatically.'
     }
 
-    $raw = Get-Content -Path $configPath -Raw | ConvertFrom-Json
+    try { $raw = Get-Content -Path $configPath -Raw | ConvertFrom-Json }
+    catch { throw "config.json is not valid JSON. $($_.Exception.Message)" }
+
+    if ($raw -isnot [System.Management.Automation.PSCustomObject]) {
+        throw 'config.json is empty or is not a settings file.'
+    }
 
     if (-not $raw.defaultEditor) {
         $raw | Add-Member -NotePropertyName 'defaultEditor' -NotePropertyValue 'cursor' -Force
@@ -114,6 +119,45 @@ function Get-DevToolsConfig {
     return $raw
 }
 
+function Get-DevToolsRecoveryConfig {
+    <#
+    .SYNOPSIS
+        Returns default settings plus whatever can still be read from config.json.
+    #>
+    $recovered = Get-DefaultDevToolsConfig
+
+    try { $raw = Import-DevToolsConfigRaw }
+    catch { return $recovered }
+
+    foreach ($property in $raw.PSObject.Properties) {
+        if ([string]::IsNullOrWhiteSpace("$($property.Value)")) { continue }
+        $recovered | Add-Member -NotePropertyName $property.Name -NotePropertyValue $property.Value -Force
+    }
+
+    return $recovered
+}
+
+function Backup-DamagedDevToolsConfig {
+    <#
+    .SYNOPSIS
+        Keeps a copy of a config.json that cannot be read, before it is replaced.
+    .DESCRIPTION
+        Returns the path of the copy, or $null when the current file is fine.
+    #>
+    $configPath = Get-DevToolsConfigPath
+    if (-not (Test-Path -LiteralPath $configPath)) { return $null }
+
+    try {
+        $null = Import-DevToolsConfigRaw
+        return $null
+    }
+    catch {
+        $copyPath = Join-Path $DevToolsRoot "config.damaged-$(Get-Date -Format 'yyyyMMdd-HHmmss').json"
+        Copy-Item -LiteralPath $configPath -Destination $copyPath -Force
+        return $copyPath
+    }
+}
+
 function Save-DevToolsConfig {
     param(
         [Parameter(Mandatory = $true)]
@@ -141,7 +185,23 @@ function Save-DevToolsConfig {
     }
 
     $json = $payload | ConvertTo-Json -Depth 8
-    Set-Content -Path (Get-DevToolsConfigPath) -Value $json -Encoding UTF8
+    $configPath = Get-DevToolsConfigPath
+    $damagedCopy = Backup-DamagedDevToolsConfig
+
+    # Written to a second file first, so an interrupted save cannot damage the real one.
+    $temporaryPath = "$configPath.tmp"
+    Set-Content -LiteralPath $temporaryPath -Value $json -Encoding UTF8 -ErrorAction Stop
+
+    if (Test-Path -LiteralPath $configPath) {
+        [System.IO.File]::Replace($temporaryPath, $configPath, [NullString]::Value)
+    }
+    else {
+        [System.IO.File]::Move($temporaryPath, $configPath)
+    }
+
+    if ($damagedCopy) {
+        ShowInfo "Your old settings file was kept as $(Split-Path -Leaf $damagedCopy)."
+    }
 }
 
 function Update-DevToolsConfig {
@@ -171,5 +231,4 @@ function Show-SavedConfiguration {
     ShowInfo "Owners: $(@($Config.githubOwners) -join ', ')"
     ShowInfo "Editor: $(Get-EditorDisplayName -Editor $Config.defaultEditor)"
     ShowInfo "Backup message: $($Config.autoBackupMessage)"
-    ShowInfo "Automatic updates: $(if ($Config.autoUpdate) { 'On' } else { 'Off' })"
 }

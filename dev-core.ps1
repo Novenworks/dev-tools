@@ -41,6 +41,8 @@ $script:DevToolsCommandArgs = @($CommandArgs)
 . (Join-Path $DevToolsRoot 'lib\test.ps1')
 . (Join-Path $DevToolsRoot 'lib\self.ps1')
 
+$commandName = $Command.ToLower()
+
 $configSetup = Initialize-DevToolsConfig
 $script:FirstRun = $configSetup.Created
 
@@ -52,13 +54,19 @@ catch {
         $Config = Get-DefaultDevToolsConfig
     }
     else {
-        ShowError $_.Exception.Message
-        ShowInfo 'Run: dev configure'
-        exit 1
+        ShowWarning 'Your settings file (config.json) could not be used.'
+        ShowInfo $_.Exception.Message
+
+        # The commands that explain or repair DevTools must work without it.
+        if ($commandName -notin @('configure', 'doctor', 'help', 'self', 'test')) {
+            ShowInfo 'Run: dev configure'
+            exit 1
+        }
+
+        Write-Host ''
+        $Config = Get-DevToolsRecoveryConfig
     }
 }
-
-$commandName = $Command.ToLower()
 
 if ($script:FirstRun -and $commandName -notin @('self', 'test')) {
     . (Join-Path $DevToolsRoot 'commands\configure.ps1')

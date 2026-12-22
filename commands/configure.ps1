@@ -61,12 +61,20 @@ function Invoke-ConfigureWizard {
             continue
         }
 
-        $newConfig = [pscustomobject]@{
+        # Start from the current file, so settings this wizard does not ask about
+        # (deployments, backup, syncConcurrency) are kept.
+        try { $newConfig = Import-DevToolsConfigRaw }
+        catch { $newConfig = [pscustomobject]@{ autoUpdate = $false } }
+
+        $answers = @{
             workspacePath     = $workspacePath
             githubOwners      = $githubOwners
             defaultEditor     = $defaultEditor
             autoBackupMessage = $autoBackupMessage
-            autoUpdate        = [bool]$Config.autoUpdate
+        }
+
+        foreach ($key in $answers.Keys) {
+            $newConfig | Add-Member -NotePropertyName $key -NotePropertyValue $answers[$key] -Force
         }
 
         try {

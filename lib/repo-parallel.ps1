@@ -110,49 +110,6 @@ function Get-RepositoryFetchTargets {
     return @($targets)
 }
 
-function Get-ParallelFetchScriptBlock {
-    <#
-    .SYNOPSIS
-        The work each runspace performs: one fetch, for one repository.
-    .DESCRIPTION
-        Deliberately self-contained. It calls git directly rather than any
-        DevTools function, so no module state has to be copied into runspaces
-        and the parallel path cannot drift from the sequential one.
-    #>
-
-    return {
-        param($RepoPath, $RemoteName)
-
-        $gitArgs = @('-C', $RepoPath, 'fetch', '--prune', '--quiet')
-        if (-not [string]::IsNullOrWhiteSpace($RemoteName)) {
-            $gitArgs += $RemoteName
-        }
-
-        $previous = $ErrorActionPreference
-        $ErrorActionPreference = 'Continue'
-
-        try {
-            $raw = & git @gitArgs 2>&1
-            $exitCode = $LASTEXITCODE
-            $text = (@($raw) | ForEach-Object { "$_" }) -join [Environment]::NewLine
-        }
-        catch {
-            $exitCode = 1
-            $text = $_.Exception.Message
-        }
-        finally {
-            $ErrorActionPreference = $previous
-        }
-
-        if ($null -eq $exitCode) { $exitCode = 0 }
-
-        return [pscustomobject]@{
-            ExitCode = $exitCode
-            Output   = "$text".Trim()
-        }
-    }
-}
-
 function New-FetchOutcome {
     <#
     .SYNOPSIS
@@ -175,7 +132,8 @@ function Invoke-SequentialGitFetch {
     #>
     param(
         [AllowEmptyCollection()][array]$Targets = @(),
-        [scriptblock]$OnProgress
+        [scriptblock]$OnProgress,
+        [int]$TimeoutSeconds = $script:DevToolsFetchTimeoutSeconds
     )
 
     $results = @{}
@@ -191,7 +149,7 @@ function Invoke-SequentialGitFetch {
             $null = & $OnProgress $index $total $target.Name
         }
 
-        $results[$target.Path] = Invoke-RepositoryFetch -RepoPath $target.Path -RemoteName $target.RemoteName
+        $results[$target.Path] = Invoke-RepositoryFetch -RepoPath $target.Path -RemoteName $target.RemoteName -TimeoutSeconds $TimeoutSeconds
     }
 
     return , $results
@@ -207,11 +165,14 @@ function Invoke-ParallelGitFetch {
         rest of the batch, and the caller still classifies every repository.
     .PARAMETER ThrottleLimit
         Maximum simultaneous fetches. 1 runs sequentially.
+    .PARAMETER TimeoutSeconds
+        Longest one fetch may take before it is stopped and reported as failed.
     #>
     param(
         [AllowEmptyCollection()][array]$Targets = @(),
         [int]$ThrottleLimit = 0,
-        [scriptblock]$OnProgress
+        [scriptblock]$OnProgress,
+        [int]$TimeoutSeconds = $script:DevToolsFetchTimeoutSeconds
     )
 
     $total = @($Targets).Count
@@ -225,7 +186,7 @@ function Invoke-ParallelGitFetch {
     }
 
     if ($ThrottleLimit -le 1 -or $total -eq 1) {
-        return Invoke-SequentialGitFetch -Targets $Targets -OnProgress $OnProgress
+        return Invoke-SequentialGitFetch -Targets $Targets -OnProgress $OnProgress -TimeoutSeconds $TimeoutSeconds
     }
 
     $pool = $null
@@ -238,10 +199,10 @@ function Invoke-ParallelGitFetch {
         # A host that cannot open a runspace pool still gets a correct sync,
         # just a slower one.
         if ($pool) { try { $pool.Dispose() } catch { Write-Verbose "Pool dispose failed: $($_.Exception.Message)" } }
-        return Invoke-SequentialGitFetch -Targets $Targets -OnProgress $OnProgress
+        return Invoke-SequentialGitFetch -Targets $Targets -OnProgress $OnProgress -TimeoutSeconds $TimeoutSeconds
     }
 
-    $script = Get-ParallelFetchScriptBlock
+    $script = Get-GitProcessScript
     $jobs = @()
     $results = @{}
 
@@ -249,7 +210,8 @@ function Invoke-ParallelGitFetch {
         foreach ($target in @($Targets)) {
             $shell = [powershell]::Create()
             $shell.RunspacePool = $pool
-            $null = $shell.AddScript($script).AddArgument($target.Path).AddArgument($target.RemoteName)
+            $gitArgs = @('-C', $target.Path) + @(Get-RepositoryFetchArguments -RemoteName $target.RemoteName)
+            $null = $shell.AddScript($script).AddArgument($gitArgs).AddArgument($TimeoutSeconds)
 
             $jobs += [pscustomobject]@{
                 Target   = $target

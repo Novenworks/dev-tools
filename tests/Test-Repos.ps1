@@ -540,6 +540,7 @@ try {
     # Credentials must never reach a report.
     Assert-Equal 'https://github.com/acme/site.git' (Get-SanitizedRemoteUrl -Url 'https://user:ghp_secrettokenvalue@github.com/acme/site.git') 'Remote URL credentials are stripped'
     Assert-Equal 'https://github.com/acme/site.git' (Get-SanitizedRemoteUrl -Url 'https://ghp_secrettokenvalue@github.com/acme/site.git') 'Remote URL tokens are stripped'
+    Assert-Equal 'https://github.com/acme/site.git' (Get-SanitizedRemoteUrl -Url 'https://user:se@cret@github.com/acme/site.git') 'A password containing @ is stripped completely'
     Assert-Equal 'git@github.com:acme/site.git' (Get-SanitizedRemoteUrl -Url 'git@github.com:acme/site.git') 'SSH remotes are left intact'
 
     $secretFacts = New-RepositoryFacts -Name 'secret' -Path 'C:\secret'
@@ -772,6 +773,38 @@ try {
     }
     Assert-Equal 0 $disagreements 'Sequential and parallel fetches agree on every outcome'
 
+    # A remote that accepts the connection and then says nothing is given up on.
+    $silentServer = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), 0
+    $silentServer.Start()
+
+    try {
+        $stalledRepo = Join-Path $script:TestRoot 'stalled "repo" with spaces'
+        if ($env:OS -eq 'Windows_NT') { $stalledRepo = Join-Path $script:TestRoot 'stalled repo with spaces' }
+        Invoke-FixtureGit -GitArgs @('init', '--quiet', $stalledRepo) | Out-Null
+        Invoke-FixtureGit -GitArgs @('-C', $stalledRepo, 'remote', 'add', 'origin', "git://127.0.0.1:$($silentServer.LocalEndpoint.Port)/site.git") | Out-Null
+
+        $stalledTargets = @(
+            (New-RepositoryFetchTarget -Name 'stalled' -Path $stalledRepo -RemoteName 'origin'),
+            (New-RepositoryFetchTarget -Name 'repo-current' -Path (Join-Path $script:Workspace 'repo-current') -RemoteName 'origin')
+        )
+
+        foreach ($limit in @(8, 1)) {
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            $stalledResults = Invoke-ParallelGitFetch -Targets $stalledTargets -ThrottleLimit $limit -TimeoutSeconds 3
+            Assert-True ($watch.Elapsed.TotalSeconds -lt 30) "A stalled remote does not freeze the sync (concurrency $limit)"
+            Assert-False $stalledResults[$stalledRepo].Success "A stalled remote is reported as failed (concurrency $limit)"
+            Assert-Equal 'Network' (Get-GitErrorCategory -Output $stalledResults[$stalledRepo].Output -ExitCode 1) "A stalled remote counts as a network problem (concurrency $limit)"
+            Assert-True $stalledResults[(Join-Path $script:Workspace 'repo-current')].Success "Other repositories still refresh (concurrency $limit)"
+        }
+
+        if ($env:OS -ne 'Windows_NT') {
+            Assert-Equal 0 @(Get-Process -Name 'git*' -ErrorAction SilentlyContinue | Where-Object { "$($_.CommandLine)".Contains($stalledRepo) }).Count 'A stopped fetch leaves no Git process behind'
+        }
+    }
+    finally {
+        $silentServer.Stop()
+    }
+
     # A supplied fetch result is used instead of fetching again.
     $suppliedFailure = New-FetchOutcome -ExitCode 128 -Output 'fatal: Authentication failed for https://github.com/acme/site.git'
     $suppliedFacts = Get-RepositoryFacts -RepoPath (Join-Path $script:Workspace 'repo-current') -FetchResult $suppliedFailure
@@ -891,12 +924,14 @@ try {
         }
     }
 
-    # repo-parallel.ps1 calls git directly rather than through Invoke-DevToolsGit,
-    # so its one invocation is checked explicitly: it must only ever fetch.
+    # repo-parallel.ps1 does not go through Invoke-DevToolsGit, so it is checked
+    # explicitly: it must never call git itself, and must only ever fetch.
     $parallelSource = Get-Content -LiteralPath (Join-Path $ProjectRoot 'lib/repo-parallel.ps1') -Raw
-    $parallelInvocations = @([regex]::Matches($parallelSource, '&\s+git\s+@(\w+)'))
-    Assert-Equal 1 $parallelInvocations.Count 'The parallel module invokes git exactly once'
-    Assert-True ($parallelSource -match "@\('-C',\s*\`$RepoPath,\s*'fetch',\s*'--prune',\s*'--quiet'\)") 'The parallel module only ever runs a read-only fetch --prune'
+    $parallelInvocations = @([regex]::Matches($parallelSource, '&\s+git\b'))
+    Assert-Equal 0 $parallelInvocations.Count 'The parallel module never invokes git directly'
+    Assert-Equal 1 @([regex]::Matches($parallelSource, '\$gitArgs = ')).Count 'The parallel module builds Git arguments in one place'
+    Assert-True ($parallelSource -match '\$gitArgs = @\(''-C'', \$target\.Path\) \+ @\(Get-RepositoryFetchArguments ') 'The parallel module only uses the shared fetch arguments'
+    Assert-Equal 'fetch --prune --quiet origin' ((Get-RepositoryFetchArguments -RemoteName 'origin') -join ' ') 'The shared fetch is a read-only fetch --prune'
 
     Write-TestPass 'The repository layer never invokes reset, stash, clean, force, or rebase'
 }

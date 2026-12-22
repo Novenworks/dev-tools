@@ -71,7 +71,7 @@ function Get-ProjectGitMetadata {
 
     $remoteResult = Invoke-ProjectGitCommand -ProjectPath $ProjectPath -GitArgs @('remote', 'get-url', 'origin')
     $remote = if ($remoteResult.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($remoteResult.Output)) {
-        $remoteResult.Output
+        Get-SanitizedRemoteUrl -Url $remoteResult.Output
     }
     else {
         '—'

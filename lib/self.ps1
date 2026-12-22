@@ -553,7 +553,7 @@ function Get-DevToolsSelfGitDetails {
 
     $remoteResult = Invoke-DevToolsGitCommand -Root $Root -GitArgs @('remote', 'get-url', 'origin')
     if ($remoteResult.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($remoteResult.Output)) {
-        $remote = $remoteResult.Output
+        $remote = Get-SanitizedRemoteUrl -Url $remoteResult.Output
     }
 
     $branchResult = Invoke-DevToolsGitCommand -Root $Root -GitArgs @('branch', '--show-current')
@@ -708,12 +708,13 @@ function Invoke-DevToolsSelfUpdate {
     }
 
     ShowInfo 'Pulling latest changes...'
-    $pullResult = Invoke-DevToolsGitCommand -Root $root -GitArgs @('pull')
+    # Fast-forward only, so an update can never create a merge in this folder.
+    $pullResult = Invoke-DevToolsGit -RepoPath $root -GitArgs @('pull', '--ff-only')
 
     if ($pullResult.ExitCode -ne 0) {
-        ShowError 'DevTools update failed.'
-        if (-not [string]::IsNullOrWhiteSpace($pullResult.Output)) {
-            ShowInfo $pullResult.Output
+        ShowError 'DevTools update failed. Nothing was changed.'
+        foreach ($line in @(Get-GitErrorLines -Output $pullResult.Output)) {
+            ShowInfo $line
         }
         return 1
     }

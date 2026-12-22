@@ -1,10 +1,11 @@
 function Get-HomeAttentionItems {
-    $status = Get-DevToolsSystemStatus
+    param([Parameter(Mandatory = $true)]$Status)
+
     $priority = @('gh-auth', 'gh', 'git', 'workspace', 'configuration', 'editor')
 
     $items = @()
     foreach ($id in $priority) {
-        $check = $status.RequiredChecks | Where-Object { $_.Id -eq $id -and -not $_.Passed }
+        $check = $Status.RequiredChecks | Where-Object { $_.Id -eq $id -and -not $_.Passed }
         if ($check) {
             $items += $check
         }
@@ -185,11 +186,6 @@ function Get-DevToolsSystemStatus {
     }
 }
 
-function Get-DevToolsHealthChecks {
-    $status = Get-DevToolsSystemStatus
-    return @($status.RequiredChecks + $status.OptionalChecks)
-}
-
 function Invoke-DoctorInteractiveFixes {
     $maxPasses = 3
 
@@ -255,11 +251,6 @@ function Invoke-DoctorInteractiveFixes {
             break
         }
     }
-}
-
-function Show-HomeSystemStatus {
-    # Deprecated: use Show-HomeScreen in lib/home.ps1
-    return (Get-DevToolsSystemStatus)
 }
 
 function Show-DoctorCheckResults {

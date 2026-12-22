@@ -28,6 +28,8 @@ powershell -ExecutionPolicy Bypass -File ./tests/Test-DevTools.ps1
 - No committed Vercel token literals, and `reports/` is gitignored
 - The repository intelligence suite (`tests/Test-Repos.ps1`)
 - The Deployment Manager suite (`tests/Test-Deploy.ps1`)
+- The backup suite (`tests/Test-Backup.ps1`)
+- Configuration recovery, clone, self-update, and Home (`tests/Test-Core.ps1`)
 
 ---
 
@@ -77,7 +79,7 @@ It covers repository filtering, name normalization, deployability detection, rep
 
 **GitHub and Vercel are fully mocked.** These tests never contact either service and never create a real Vercel project.
 
-GitHub Actions runs the same script on pushes and pull requests.
+GitHub Actions runs the same script on pull requests and on `main`, in both PowerShell 7 and Windows PowerShell 5.1.
 
 ---
 

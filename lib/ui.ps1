@@ -315,32 +315,6 @@ function ShowSummary {
     }
 }
 
-function ShowRepositoryStatusTable {
-    param([Parameter(Mandatory = $true)][array]$Rows)
-
-    if ($Rows.Count -eq 0) {
-        return
-    }
-
-    $nameWidth = [math]::Max(20, ($Rows | ForEach-Object { $_.Name.Length } | Measure-Object -Maximum).Maximum)
-    $branchWidth = [math]::Max(10, ($Rows | ForEach-Object { $_.Branch.Length } | Measure-Object -Maximum).Maximum)
-    $statusWidth = [math]::Max(10, ($Rows | ForEach-Object { $_.DisplayStatus.Length } | Measure-Object -Maximum).Maximum)
-    $format = "  {0} {1,-$nameWidth}  {2,-$branchWidth}  {3,-$statusWidth}"
-
-    Write-Host ($format -f '', 'Repository', 'Branch', 'Status') -ForegroundColor Cyan
-    Write-Host ''
-
-    foreach ($row in $Rows) {
-        $icon = switch ($row.DisplayStatus) {
-            'Clean' { Get-UiIcon -Name 'ready' }
-            default { Get-UiIcon -Name 'attention' }
-        }
-
-        $color = if ($row.DisplayStatus -eq 'Clean') { 'DarkGray' } else { 'Yellow' }
-        Write-Host ($format -f $icon, $row.Name, $row.Branch, $row.DisplayStatus) -ForegroundColor $color
-    }
-}
-
 function Wait-ForKey {
     param([string]$Message = 'Press Enter to return.')
 

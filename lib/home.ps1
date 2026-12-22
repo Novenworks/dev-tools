@@ -114,7 +114,7 @@ function Get-HomeActionDefinitions {
         [Parameter(Mandatory = $true)]$Status
     )
 
-    $attentionItems = @(Get-HomeAttentionItems)
+    $attentionItems = @(Get-HomeAttentionItems -Status $Status)
 
     if ($Status.RequiredAttention -eq 0) {
         $actions = @(
@@ -164,7 +164,7 @@ function Get-HomeActionDefinitions {
 
 function Show-HomeScreen {
     $status = Get-DevToolsSystemStatus
-    $attentionItems = @(Get-HomeAttentionItems)
+    $attentionItems = @(Get-HomeAttentionItems -Status $status)
 
     ShowHomeLanding -Clear
 

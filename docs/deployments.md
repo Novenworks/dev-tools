@@ -52,6 +52,8 @@ Once a repository is connected through Vercel's Git integration, future merges t
 
 `dev deploy sync --apply` exists for automation. Use it only when you have already reviewed `dev deploy plan`.
 
+Scripts can use the exit code. `sync` returns 0 only when every change is confirmed live, so a failed, unfinished, or unconfirmed deployment returns 1. `verify` returns 0 only when every matched project is `READY`, its URL responds, and nothing was left unchecked. A build that is still running counts as not ready.
+
 ---
 
 ## First run
@@ -191,6 +193,7 @@ Definitive Git-integration matches are resolved first across the whole portfolio
 | `NOT_DEPLOYABLE` | No deployable web application detected. |
 | `SKIPPED` | Skipped by the eligibility rules. |
 | `AMBIGUOUS_MATCH` | More than one Vercel project could belong to this repository. |
+| `MAPPING_NOT_FOUND` | A `projectMappings` entry names a Vercel project that does not exist. Usually a typo. Nothing is created. |
 | `AUTH_REQUIRED` | Vercel authentication is needed before this can be checked. |
 | `UNKNOWN` | DevTools could not determine the state, for example because a Vercel lookup failed. Nothing is deployed. |
 
@@ -305,6 +308,10 @@ Check the team slug in `config.json`, and confirm your token has access to that 
 ### `AMBIGUOUS_MATCH`
 
 Two or more Vercel projects could belong to one repository. Add a `projectMappings` entry, or connect the correct project to GitHub inside Vercel so the definitive Git-integration match applies.
+
+### `MAPPING_NOT_FOUND`
+
+A `projectMappings` entry names a Vercel project that does not exist. Check the spelling against the project name in Vercel. To create a new project instead, remove the entry.
 
 ### `LINKED_TO_OTHER_REPOSITORY`
 

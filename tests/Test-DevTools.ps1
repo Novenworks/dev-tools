@@ -420,9 +420,8 @@ catch {
 # throwaway Git fixtures in a temporary folder.
 $repoTestScript = Join-Path $ProjectRoot 'tests\Test-Repos.ps1'
 
-$childRunner = 'powershell.exe'
-$pwshForChildren = Get-Command pwsh -ErrorAction SilentlyContinue
-if ($pwshForChildren) { $childRunner = $pwshForChildren.Source }
+# Use the PowerShell that runs this file, so a 5.1 run really tests 5.1.
+$childRunner = (Get-Process -Id $PID).Path
 
 if (Test-Path -LiteralPath $repoTestScript) {
     Write-Host ''
@@ -466,12 +465,8 @@ else {
 $backupTestScript = Join-Path $ProjectRoot 'tests\Test-Backup.ps1'
 
 if (Test-Path -LiteralPath $backupTestScript) {
-    $backupRunner = 'powershell.exe'
-    $pwshCommand = Get-Command pwsh -ErrorAction SilentlyContinue
-    if ($pwshCommand) { $backupRunner = $pwshCommand.Source }
-
     Write-Host ''
-    & $backupRunner -NoProfile -ExecutionPolicy Bypass -File $backupTestScript
+    & $childRunner -NoProfile -ExecutionPolicy Bypass -File $backupTestScript
     $backupExitCode = $LASTEXITCODE
 
     if ($backupExitCode -eq 0) {
@@ -483,6 +478,24 @@ if (Test-Path -LiteralPath $backupTestScript) {
 }
 else {
     Write-TestFailure 'Backup tests missing: tests/Test-Backup.ps1'
+}
+
+# Config recovery, clone, self-update, Home, and remote URL display.
+$coreTestScript = Join-Path $ProjectRoot 'tests\Test-Core.ps1'
+
+if (Test-Path -LiteralPath $coreTestScript) {
+    Write-Host ''
+    & $childRunner -NoProfile -ExecutionPolicy Bypass -File $coreTestScript
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-TestPass 'Core tests passed'
+    }
+    else {
+        Write-TestFailure "Core tests failed (exit code $LASTEXITCODE)"
+    }
+}
+else {
+    Write-TestFailure 'Core tests missing: tests/Test-Core.ps1'
 }
 
 # Optional development tools (does not affect pass/fail)

@@ -69,33 +69,3 @@ function Get-WorkspaceGitRepos {
         Where-Object { Test-Path (Join-Path $_.FullName '.git') } |
         Sort-Object Name
 }
-
-function Test-GitPullAlreadyCurrent {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Output
-    )
-
-    return ($Output -match 'Already up to date')
-}
-
-function Invoke-GitPullWithOutput {
-    <#
-    .SYNOPSIS
-        Fast-forward-only pull for a single repository.
-    .DESCRIPTION
-        Kept for backward compatibility. It never creates a merge commit and
-        never rewrites history: DevTools bulk updates are fast-forward only.
-    #>
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$RepoPath
-    )
-
-    $result = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @('pull', '--ff-only')
-
-    return [pscustomobject]@{
-        ExitCode = $result.ExitCode
-        Output   = $result.Output
-    }
-}

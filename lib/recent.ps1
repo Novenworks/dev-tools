@@ -90,14 +90,6 @@ function Add-RecentProject {
     Save-RecentProjects -Projects $updated
 }
 
-function Clear-RecentProjects {
-    $path = Get-RecentProjectsFilePath
-
-    if (Test-Path $path) {
-        Remove-Item -LiteralPath $path -Force
-    }
-}
-
 function Convert-RecentEntryToProject {
     param(
         [Parameter(Mandatory = $true)]$Entry
