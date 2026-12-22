@@ -308,7 +308,7 @@ Two or more Vercel projects could belong to one repository. Add a `projectMappin
 
 ### `LINKED_TO_OTHER_REPOSITORY`
 
-The Vercel project with this name or mapping is connected to another repository, so DevTools will not deploy to it. If you renamed the repository on GitHub, reconnect it in the Vercel project settings. Otherwise correct the `projectMappings` entry, or map the repository to a new project name.
+The Vercel project with this name or mapping is connected to another repository, so DevTools will not deploy to it. If you renamed the repository on GitHub, reconnect it in the Vercel project settings. If a `projectMappings` entry points at the wrong project, correct it. If another repository simply uses the same project name, rename that project in Vercel or create yours there by hand.
 
 ### `PRODUCTION_BRANCH_MISMATCH`
 

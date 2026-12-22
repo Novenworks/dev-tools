@@ -104,6 +104,8 @@ Includes Home, Quick Actions, Recent Projects, Project Info, Doctor, Configure, 
 | `dev backup setup` | Add or update a secondary backup remote (GitLab or Bitbucket) |
 | `dev backup status` | Which repositories already have a secondary backup remote |
 
+`dev backup` covers uncommitted changes and commits that were never pushed. It lists every file first, up to 20 per repository, then asks. A repository is skipped, with the reason shown, when it has conflicts, an unfinished merge, rebase, cherry-pick, revert or bisect, no current branch, a branch that was deleted on GitHub, or files whose names look like secrets (`.env`, `*.pem`, `id_rsa` and similar). The secret check reads names, not contents.
+
 GitHub (`origin`) is always the primary remote. You may optionally configure **one** secondary remote — GitLab or Bitbucket — conventionally named `backup`. `dev backup` pushes to both independently: a failed secondary push never marks a successful GitHub push as failed, and repositories with no `backup` remote behave exactly as before. See [configuration.md](configuration.md#backup-settings) for the config section and setup details.
 
 ---
@@ -460,7 +462,9 @@ Project Info is read-only. It does not modify files, install packages, or run de
 
 ## Safety notes
 
-- Backup asks before committing or pushing
+- Backup lists files and asks before committing or pushing
+- Backup skips repositories that are mid-merge, not on a branch, or about to upload a likely secret
+- Backup says complete only when nothing failed and nothing was skipped
 - Backup's secondary remote push (if configured) is attempted independently of the GitHub push — one failing never marks the other as failed
 - `dev backup setup` never pushes and never contacts GitLab/Bitbucket — it only wires a local git remote. The destination repository must already exist on the provider
 - Deployment `audit`, `plan`, `verify`, and `status` are read-only

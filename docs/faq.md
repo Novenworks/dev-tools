@@ -49,7 +49,10 @@ Yes, when you are signed in to GitHub CLI with access.
 Not yet. DevTools is Windows-first today.
 
 **Is backup safe?**  
-Yes. Backup shows changes and asks for confirmation before committing or pushing.
+Yes. Backup lists the files and asks for confirmation before committing or pushing. Repositories that are not safe to back up are skipped with a reason.
+
+**Why did backup skip my repository?**  
+It has conflicts, an unfinished merge or rebase, no current branch, a branch that was deleted on GitHub, or files that look like secrets. The message says which. For a secret, add the file to `.gitignore` and run backup again. If the file is safe to share, commit and push it yourself once.
 
 **Do I need Node.js?**  
 No. Node.js is optional. Doctor reports optional tools.
