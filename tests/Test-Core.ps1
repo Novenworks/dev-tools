@@ -91,6 +91,32 @@ try {
         Invoke-BackupSetupCommand -ConfigObject ([pscustomobject]@{}) -WorkspacePath $workspace
     } 6>&1 | Out-String
     Assert-CoreTrue ($setupScreen -match "Current 'backup' remote: https://gitlab\.com" -and $setupScreen -notmatch 'PLACEHOLDER') 'Remote URLs: backup setup hides credentials'
+
+    # -----------------------------------------------------------------------
+    # Clone notices when a folder belongs to another owner's repository
+    # -----------------------------------------------------------------------
+
+    $cloneRoot = Join-Path $testRoot 'clone'
+    New-CoreRepo (Join-Path $cloneRoot 'site')
+    $null = Invoke-CoreGit (Join-Path $cloneRoot 'site') @('remote', 'add', 'origin', 'git@github.com:first/site.git')
+    New-CoreRepo (Join-Path $cloneRoot 'local')
+    New-Item -ItemType Directory -Path (Join-Path $cloneRoot 'notes') | Out-Null
+
+    $cloneScreen = & {
+        $Config = [pscustomobject]@{ workspacePath = $cloneRoot; githubOwners = @('first', 'second') }
+        function Test-RequireGh { return $true }
+        function Test-GhAuthenticated { return $true }
+        function Get-GithubReposForOwner { param($Owner) if ($Owner -eq 'first') { @('first/site', 'first/local', 'first/notes') } else { @('second/site') } }
+        function Invoke-QuietCommand { throw 'Nothing should be downloaded in this test.' }
+        Push-Location
+        try { . (Join-Path $ProjectRoot 'commands/clone.ps1') } finally { Pop-Location }
+    } 6>&1 | Out-String
+
+    Assert-CoreTrue ($cloneScreen -match 'Already local: first/site') 'Clone: the matching repository is already local'
+    Assert-CoreTrue ($cloneScreen -match 'Not downloaded: second/site\. The folder with this name already holds first/site') 'Clone: a same-named repository from another owner is reported'
+    Assert-CoreTrue ($cloneScreen -match 'Not downloaded: first/notes') 'Clone: a folder that is not a repository is reported'
+    Assert-CoreTrue ($cloneScreen -match 'Already local: first/local') 'Clone: a repository without a GitHub remote is left alone'
+    Assert-CoreTrue ($cloneScreen -match 'Issues: 2') 'Clone: these count as issues'
 }
 catch {
     Write-Host "FAIL: Unhandled test error: $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red

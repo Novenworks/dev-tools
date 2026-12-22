@@ -23,6 +23,33 @@ function Test-GhAuthenticated {
     }
 }
 
+function Get-CloneFolderConflict {
+    <#
+    .SYNOPSIS
+        Explains why an existing folder is not the repository about to be cloned, or returns ''.
+    .DESCRIPTION
+        Two owners can have a repository with the same name, but the workspace
+        holds one folder per name.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$NameWithOwner
+    )
+
+    if (-not (Test-Path -LiteralPath (Join-Path $Path '.git'))) {
+        return "Not downloaded: $NameWithOwner. A folder with this name already exists and is not a Git repository."
+    }
+
+    # A remote that is missing or not on GitHub proves nothing, so it is left alone.
+    $url = Get-SanitizedRemoteUrl -Url (Get-GitRemoteUrl -RepoPath $Path -RemoteName 'origin')
+    if ($url -notmatch '(?i)github\.com[:/]+([^/]+/[^/]+?)(\.git)?/?$') { return '' }
+
+    $existing = $Matches[1]
+    if ($existing -ieq $NameWithOwner) { return '' }
+
+    return "Not downloaded: $NameWithOwner. The folder with this name already holds $existing."
+}
+
 function Get-GithubReposForOwner {
     param(
         [Parameter(Mandatory = $true)]

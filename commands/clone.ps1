@@ -35,6 +35,14 @@ foreach ($owner in $Config.githubOwners) {
         $target = Join-Path $Config.workspacePath $repoName
 
         if (Test-Path $target) {
+            $conflict = Get-CloneFolderConflict -Path $target -NameWithOwner $nameWithOwner
+
+            if ($conflict) {
+                ShowWarning $conflict
+                $issues++
+                continue
+            }
+
             ShowInfo "Already local: $nameWithOwner"
             $skipped++
             continue
