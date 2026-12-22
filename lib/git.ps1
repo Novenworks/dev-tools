@@ -61,11 +61,11 @@ function Get-WorkspaceGitRepos {
         [string]$WorkspacePath
     )
 
-    if (-not (Test-Path $WorkspacePath)) {
+    if (-not (Test-Path -LiteralPath $WorkspacePath)) {
         return @()
     }
 
     return Get-ChildItem -Path $WorkspacePath -Directory -ErrorAction SilentlyContinue |
-        Where-Object { Test-Path (Join-Path $_.FullName '.git') } |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '.git') } |
         Sort-Object Name
 }

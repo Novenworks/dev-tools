@@ -252,7 +252,7 @@ function Get-RepositoryHealthSummaryLines {
 function Test-RepositoryWorkspaceReady {
     if (-not (Test-RequireGit)) { return $false }
 
-    if (-not (Test-Path $Config.workspacePath)) {
+    if (-not (Test-Path -LiteralPath $Config.workspacePath)) {
         ShowWarning 'Your workspace folder is not set up yet.'
         ShowInfo 'Next step: run Configure first.'
         return $false

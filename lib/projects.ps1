@@ -4,7 +4,7 @@ function Test-ProjectIsGitRepo {
         [string]$Path
     )
 
-    return Test-Path (Join-Path $Path '.git')
+    return Test-Path -LiteralPath (Join-Path $Path '.git')
 }
 
 function Get-WorkspaceProjects {
@@ -13,7 +13,7 @@ function Get-WorkspaceProjects {
         [string]$WorkspacePath
     )
 
-    if (-not (Test-Path $WorkspacePath)) {
+    if (-not (Test-Path -LiteralPath $WorkspacePath)) {
         return @()
     }
 
@@ -264,7 +264,7 @@ function Resolve-ProjectFromQuery {
         [Parameter(Mandatory = $true)][string]$Query
     )
 
-    if (-not (Test-Path $Config.workspacePath)) {
+    if (-not (Test-Path -LiteralPath $Config.workspacePath)) {
         return [pscustomobject]@{
             Projects = @()
             Error    = 'workspace'
@@ -316,7 +316,7 @@ function Select-Project {
         [switch]$AllowExactConfirm
     )
 
-    if (-not (Test-Path $Config.workspacePath)) {
+    if (-not (Test-Path -LiteralPath $Config.workspacePath)) {
         ShowWarning 'Your workspace folder is not set up yet.'
         ShowInfo 'Next step: run Configure first.'
         return $null

@@ -76,7 +76,7 @@ function Get-DevToolsRequiredChecks {
     $workspaceExists = $false
 
     if ($Config -and $Config.workspacePath) {
-        $workspaceExists = Test-Path $Config.workspacePath
+        $workspaceExists = Test-Path -LiteralPath $Config.workspacePath
     }
 
     $gitVersion = Get-ToolVersionNumber -Command 'git'

@@ -4,7 +4,7 @@ function Invoke-ProjectGitCommand {
         [Parameter(Mandatory = $true)][string[]]$GitArgs
     )
 
-    Push-Location $ProjectPath
+    Push-Location -LiteralPath $ProjectPath
     try {
         $output = & git @GitArgs 2>$null
         return [pscustomobject]@{
@@ -118,39 +118,39 @@ function Get-ProjectStackTags {
 
     $tags = @()
 
-    if (Test-Path (Join-Path $ProjectPath 'package.json')) {
+    if (Test-Path -LiteralPath (Join-Path $ProjectPath 'package.json')) {
         $tags += 'Node.js / JavaScript project'
     }
 
-    if ((Test-Path (Join-Path $ProjectPath 'next.config.js')) -or (Test-Path (Join-Path $ProjectPath 'next.config.mjs')) -or (Test-Path (Join-Path $ProjectPath 'next.config.ts'))) {
+    if ((Test-Path -LiteralPath (Join-Path $ProjectPath 'next.config.js')) -or (Test-Path -LiteralPath (Join-Path $ProjectPath 'next.config.mjs')) -or (Test-Path -LiteralPath (Join-Path $ProjectPath 'next.config.ts'))) {
         $tags += 'Next.js'
     }
 
-    if ((Test-Path (Join-Path $ProjectPath 'vite.config.js')) -or (Test-Path (Join-Path $ProjectPath 'vite.config.ts'))) {
+    if ((Test-Path -LiteralPath (Join-Path $ProjectPath 'vite.config.js')) -or (Test-Path -LiteralPath (Join-Path $ProjectPath 'vite.config.ts'))) {
         $tags += 'Vite'
     }
 
-    if ((Test-Path (Join-Path $ProjectPath 'tailwind.config.js')) -or (Test-Path (Join-Path $ProjectPath 'tailwind.config.ts'))) {
+    if ((Test-Path -LiteralPath (Join-Path $ProjectPath 'tailwind.config.js')) -or (Test-Path -LiteralPath (Join-Path $ProjectPath 'tailwind.config.ts'))) {
         $tags += 'Tailwind CSS'
     }
 
-    if (Test-Path (Join-Path $ProjectPath 'tsconfig.json')) {
+    if (Test-Path -LiteralPath (Join-Path $ProjectPath 'tsconfig.json')) {
         $tags += 'TypeScript'
     }
 
-    if ((Test-Path (Join-Path $ProjectPath 'requirements.txt')) -or (Test-Path (Join-Path $ProjectPath 'pyproject.toml'))) {
+    if ((Test-Path -LiteralPath (Join-Path $ProjectPath 'requirements.txt')) -or (Test-Path -LiteralPath (Join-Path $ProjectPath 'pyproject.toml'))) {
         $tags += 'Python'
     }
 
-    if ((Test-Path (Join-Path $ProjectPath 'supabase')) -or (Test-Path (Join-Path $ProjectPath 'supabase\config.toml'))) {
+    if ((Test-Path -LiteralPath (Join-Path $ProjectPath 'supabase')) -or (Test-Path -LiteralPath (Join-Path $ProjectPath 'supabase\config.toml'))) {
         $tags += 'Supabase'
     }
 
-    if (Test-Path (Join-Path $ProjectPath 'vercel.json')) {
+    if (Test-Path -LiteralPath (Join-Path $ProjectPath 'vercel.json')) {
         $tags += 'Vercel'
     }
 
-    if (Test-Path (Join-Path $ProjectPath '.env.example')) {
+    if (Test-Path -LiteralPath (Join-Path $ProjectPath '.env.example')) {
         $tags += 'Environment variables template'
     }
 
