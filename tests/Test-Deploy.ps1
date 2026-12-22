@@ -720,6 +720,47 @@ Assert-DeployEqual 1 @($multiOwnerAudit.Candidates).Count 'Resilience: a failing
 Assert-DeployTrue (@($multiOwnerAudit.Warnings).Count -ge 1) 'Resilience: the failing owner is recorded as a warning'
 
 # ---------------------------------------------------------------------------
+# A project that belongs to another repository is never used
+# ---------------------------------------------------------------------------
+
+function New-MockVercelProject {
+    param([string]$Id, [string]$Name, [string]$Org = '', [string]$Repo = '', [string]$Type = 'github')
+
+    $link = $null
+    if ($Org) { $link = [pscustomobject]@{ type = $Type; org = $Org; repo = $Repo; repoId = '1'; productionBranch = 'main' } }
+    return [pscustomobject]@{ id = $Id; name = $Name; link = $link; targets = $null }
+}
+
+Reset-MockServices
+Add-MockRepository -Name 'Shop-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_foreign' -Name 'shop-demo' -Org 'someone-else' -Repo 'shop-demo')
+$script:MockVercelDeployments = @([pscustomobject]@{ uid = 'dpl_foreign'; projectId = 'prj_foreign'; readyState = 'READY'; url = 'x.vercel.app'; target = 'production' })
+
+$foreignAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+$foreignCandidate = @($foreignAudit.Candidates)[0]
+Assert-DeployEqual 'LINKED_TO_OTHER_REPOSITORY' $foreignCandidate.Status 'Ownership: a same-named project linked to another repository is not READY'
+Assert-DeployEqual 'Other repository' (Get-DeploymentConnectionLabel -Candidate $foreignCandidate) 'Ownership: the report does not call it connected'
+
+$script:MockVercelDeployments = @()
+$null = Invoke-DeploymentSyncCommand -ConfigObject $testConfig 6>$null
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Ownership: sync changes nothing on a project linked elsewhere'
+
+# The same rule holds if the project appears between the plan and the change.
+foreach ($case in @(
+        @{ Label = 'another repository'; Project = (New-MockVercelProject -Id 'prj_late' -Name 'shop-demo' -Org 'someone-else' -Repo 'shop-demo') },
+        @{ Label = 'the same name on GitLab'; Project = (New-MockVercelProject -Id 'prj_late' -Name 'shop-demo' -Org 'Novenworks' -Repo 'Shop-Demo' -Type 'gitlab') },
+        @{ Label = 'no repository'; Project = (New-MockVercelProject -Id 'prj_late' -Name 'shop-demo') }
+    )) {
+    Reset-MockServices
+    Add-MockRepository -Name 'Shop-Demo'
+    $lateAudit = Invoke-DeploymentAudit -ConfigObject $testConfig -DeploymentConfig $deploymentConfig -Quiet
+    $script:MockVercelProjects = @($case.Project)
+    $lateAction = Invoke-DeploymentCreateAction -Candidate @($lateAudit.Candidates)[0] -DeploymentConfig $deploymentConfig 6>$null
+    Assert-DeployEqual 'ACTION_FAILED' $lateAction.Status "Ownership: a late project linked to $($case.Label) is refused"
+    Assert-DeployEqual 0 (Get-MockMutatingCallCount) "Ownership: nothing is deployed to a project linked to $($case.Label)"
+}
+
+# ---------------------------------------------------------------------------
 # Missing Vercel authentication
 # ---------------------------------------------------------------------------
 

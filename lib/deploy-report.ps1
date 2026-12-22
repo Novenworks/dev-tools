@@ -38,6 +38,7 @@ function Get-DeploymentConnectionLabel {
         'SKIPPED' { return 'Skipped' }
         'AUTH_REQUIRED' { return 'Sign-in needed' }
         'GIT_NOT_CONNECTED' { return 'Not connected' }
+        'LINKED_TO_OTHER_REPOSITORY' { return 'Other repository' }
         default {
             if (-not [string]::IsNullOrWhiteSpace([string]$Candidate.VercelProjectName)) {
                 return 'Connected'

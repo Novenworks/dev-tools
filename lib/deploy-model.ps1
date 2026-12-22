@@ -15,6 +15,7 @@ function Get-DeploymentStatusCatalog {
         'DEPLOYMENT_FAILED'          = @{ Label = 'Deployment failed';        Summary = 'The last production deployment did not finish successfully.' }
         'DEPLOYMENT_BUILDING'        = @{ Label = 'Deployment building';      Summary = 'A production deployment is still building.' }
         'GIT_NOT_CONNECTED'          = @{ Label = 'Git not connected';        Summary = 'The Vercel project is not connected to a GitHub repository.' }
+        'LINKED_TO_OTHER_REPOSITORY' = @{ Label = 'Linked elsewhere';         Summary = 'The Vercel project with this name belongs to a different repository.' }
         'PRODUCTION_BRANCH_MISMATCH' = @{ Label = 'Branch mismatch';          Summary = 'Vercel deploys production from a different branch than expected.' }
         'NOT_DEPLOYABLE'             = @{ Label = 'Not deployable';           Summary = 'No deployable web application was detected.' }
         'SKIPPED'                    = @{ Label = 'Skipped';                  Summary = 'Skipped by the deployment eligibility rules.' }
@@ -254,6 +255,19 @@ function Resolve-DeploymentMatches {
     return $results
 }
 
+function Test-VercelProjectLinkedTo {
+    <#
+    .SYNOPSIS
+        Returns true only when a Vercel project is connected to exactly this GitHub repository.
+    #>
+    param(
+        [Parameter(Mandatory = $true)]$Project,
+        [Parameter(Mandatory = $true)][string]$RepositoryFullName
+    )
+
+    return ([string]$Project.GitType -eq 'github' -and [string]$Project.GitFullName -ieq $RepositoryFullName)
+}
+
 function Get-DeploymentStatus {
     <#
     .SYNOPSIS
@@ -265,6 +279,7 @@ function Get-DeploymentStatus {
         $Match,
         $Deployment,
         [string]$ExpectedBranch,
+        [string]$RepositoryFullName,
         [switch]$AuthRequired
     )
 
@@ -296,6 +311,15 @@ function Get-DeploymentStatus {
 
     if ([string]::IsNullOrWhiteSpace([string]$project.GitFullName)) {
         return [pscustomobject]@{ Status = 'GIT_NOT_CONNECTED'; Detail = 'This Vercel project has no connected Git repository.' }
+    }
+
+    # A name or mapping match is only a guess. The project's own link decides.
+    if (-not [string]::IsNullOrWhiteSpace($RepositoryFullName) -and
+        -not (Test-VercelProjectLinkedTo -Project $project -RepositoryFullName $RepositoryFullName)) {
+        return [pscustomobject]@{
+            Status = 'LINKED_TO_OTHER_REPOSITORY'
+            Detail = "Vercel project '$($project.Name)' is connected to $($project.GitFullName), not to this repository."
+        }
     }
 
     if (-not [string]::IsNullOrWhiteSpace([string]$project.ProductionBranch) -and
@@ -399,6 +423,7 @@ function Get-DeploymentActionForCandidate {
         'DEPLOYMENT_FAILED' { return 'Review' }
         'AMBIGUOUS_MATCH' { return 'Review' }
         'GIT_NOT_CONNECTED' { return 'Review' }
+        'LINKED_TO_OTHER_REPOSITORY' { return 'Review' }
         'PRODUCTION_BRANCH_MISMATCH' { return 'Review' }
         'UNKNOWN' { return 'Review' }
         'AUTH_REQUIRED' { return 'Review' }
