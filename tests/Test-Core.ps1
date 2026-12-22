@@ -117,6 +117,30 @@ try {
     Assert-CoreTrue ($cloneScreen -match 'Not downloaded: first/notes') 'Clone: a folder that is not a repository is reported'
     Assert-CoreTrue ($cloneScreen -match 'Already local: first/local') 'Clone: a repository without a GitHub remote is left alone'
     Assert-CoreTrue ($cloneScreen -match 'Issues: 2') 'Clone: these count as issues'
+
+    # -----------------------------------------------------------------------
+    # Self-update fast-forwards, or stops and says why
+    # -----------------------------------------------------------------------
+
+    $upstream = Join-Path $testRoot 'upstream'
+    $install = Join-Path $testRoot 'install'
+    New-CoreRepo $upstream
+    $null = Invoke-CoreGit $testRoot @('clone', '--quiet', $upstream, $install)
+    $null = Invoke-CoreGit $install @('config', 'user.email', 'devtools-test@example.com')
+    $null = Invoke-CoreGit $install @('config', 'user.name', 'DevTools Test')
+    function Get-DevToolsRoot { return $install }
+
+    $null = Invoke-CoreGit $upstream @('commit', '--quiet', '--allow-empty', '-m', 'two')
+    Assert-CoreEqual 0 (Invoke-DevToolsSelfUpdate 6>$null) 'Self update: a plain update succeeds'
+    Assert-CoreEqual (Invoke-CoreGit $upstream @('rev-parse', 'HEAD')) (Invoke-CoreGit $install @('rev-parse', 'HEAD')) 'Self update: the installation moved forward'
+
+    $null = Invoke-CoreGit $upstream @('commit', '--quiet', '--allow-empty', '-m', 'three')
+    $null = Invoke-CoreGit $install @('commit', '--quiet', '--allow-empty', '-m', 'local')
+    $null = Invoke-CoreGit $install @('config', 'pull.rebase', 'false')
+    $installHead = Invoke-CoreGit $install @('rev-parse', 'HEAD')
+    $updateScreen = Invoke-DevToolsSelfUpdate 6>&1 | Out-String
+    Assert-CoreEqual $installHead (Invoke-CoreGit $install @('rev-parse', 'HEAD')) 'Self update: a diverged installation is not merged'
+    Assert-CoreTrue ($updateScreen -match 'update failed' -and $updateScreen -match 'fatal:') 'Self update: the reason for a failure is shown'
 }
 catch {
     Write-Host "FAIL: Unhandled test error: $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red
