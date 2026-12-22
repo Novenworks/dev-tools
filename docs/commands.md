@@ -6,6 +6,18 @@ For a quick overview, see the [README](../README.md).
 
 ---
 
+## Compatibility
+
+From version 1.0 until 2.0:
+
+- Commands, their arguments, and their aliases keep working.
+- A command that succeeds returns exit code 0. One that fails or leaves something undone returns another number.
+- `config.json`, `.devtools.json`, and plugin manifests that work today keep working. New settings are optional.
+
+The text on screen and the order of menus can change. Scripts should use commands and exit codes.
+
+---
+
 ## Command index
 
 | Command | Description |

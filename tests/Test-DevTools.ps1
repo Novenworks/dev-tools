@@ -89,12 +89,12 @@ $versionPath = Join-Path $ProjectRoot 'VERSION'
 if (Test-Path -LiteralPath $versionPath) {
     $versionValue = (Get-Content -LiteralPath $versionPath -Raw).Trim()
 
-    if ($versionValue -eq '0.5.0') {
-        Write-TestPass 'VERSION is 0.5.0'
-    }
-    else {
-        Write-TestFailure "VERSION expected 0.5.0 but found: $versionValue"
-    }
+    if ($versionValue -match '^\d+\.\d+\.\d+$') { Write-TestPass "VERSION is valid: $versionValue" }
+    else { Write-TestFailure "VERSION is not a valid version: $versionValue" }
+
+    # A release takes its notes from this heading.
+    if ((Get-Content -LiteralPath (Join-Path $ProjectRoot 'CHANGELOG.md')) -contains "## v$versionValue") { Write-TestPass "CHANGELOG describes v$versionValue" }
+    else { Write-TestFailure "CHANGELOG.md has no section for v$versionValue" }
 }
 else {
     Write-TestFailure 'VERSION file missing'
@@ -348,7 +348,7 @@ Test-ReadmeContains -Text 'Commands' -Label 'Commands' | Out-Null
 Test-ReadmeContains -Text 'Roadmap' -Label 'Roadmap' | Out-Null
 Test-ReadmeContains -Text 'install.ps1' -Label 'install.ps1' | Out-Null
 Test-ReadmeContains -Text 'ExecutionPolicy Bypass' -Label 'ExecutionPolicy Bypass install' | Out-Null
-Test-ReadmeContains -Text 'v0.5.0' -Label 'v0.5.0' | Out-Null
+Test-ReadmeContains -Text "v$versionValue" -Label 'the current version' | Out-Null
 
 $readmePath = Join-Path $ProjectRoot 'README.md'
 $readmeContent = Get-Content -LiteralPath $readmePath -Raw

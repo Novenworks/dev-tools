@@ -6,7 +6,31 @@ For a quick overview, see the [README](../README.md).
 
 ---
 
-## Recommended install
+## Install from a zip
+
+1. Download `dev-tools.zip` from the [latest release](https://github.com/Novenworks/dev-tools/releases/latest).
+2. Extract it to a folder you want to keep, such as `C:\Tools`. DevTools runs from there.
+3. Open PowerShell in the extracted `dev-tools` folder and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Close and reopen PowerShell, then run `dev`.
+
+To check the download, compare this with the `.sha256` file from the same release:
+
+```powershell
+Get-FileHash dev-tools.zip
+```
+
+To update, download the new zip and extract it over the same folder. Your settings are kept.
+
+---
+
+## Install with Git
+
+`dev self update` can then install updates for you.
 
 ```powershell
 git clone https://github.com/Novenworks/dev-tools.git

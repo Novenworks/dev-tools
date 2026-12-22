@@ -1,6 +1,6 @@
 # DevTools Smoke Test Checklist
 
-Run this checklist before publishing any GitHub Release.
+Run this checklist on your own computer before a release, for the parts that changed. CI already covers installation from the zip, setup, and the main commands. See [releasing.md](../releasing.md).
 
 **Estimated time:** 5–10 minutes
 
@@ -10,7 +10,7 @@ Run this checklist before publishing any GitHub Release.
 
 | Field | Value |
 | --- | --- |
-| Release Version | v0.4.0 |
+| Release Version | |
 | Date | |
 | Tester | |
 | Operating System | |
@@ -252,6 +252,18 @@ A secondary backup remote is optional. Run this section against a real throwaway
 
 ---
 
+## Everyday project work
+
+- [ ] `dev favorites add <name>`, then `dev favorites` opens it
+- [ ] `dev start <name>` opens the editor, and the dev server in a **new terminal window** after you approve its command
+- [ ] `dev profile <name>` saves an editor, and `dev open <name>` uses it
+- [ ] `dev workspace add` and `use` switch folders
+- [ ] `dev publish <name>` on a throwaway project commits, uploads, and opens a pull request, asking each time
+- [ ] `dev summary <name>` shows recent work. With Claude Code installed, `--ai` asks first and then writes it
+- [ ] `dev plugins` lists the example plugin as off until you enable it
+
+---
+
 ## Project Info
 
 - [ ] Info loads for Git repo
@@ -368,9 +380,8 @@ Before publishing:
 - [ ] Git status clean
 - [ ] Changes committed
 - [ ] Changes pushed
-- [ ] GitHub Release drafted
 - [ ] Release notes reviewed
-- [ ] Screenshots attached
+- [ ] Screenshots are current
 - [ ] README reviewed one final time
 
 ---
@@ -393,11 +404,3 @@ Document:
 | Suggested fix | |
 
 Do not publish the release until critical failures are resolved or explicitly deferred with a documented reason.
-
----
-
-## Future Automation
-
-Future versions of DevTools may automate parts of this checklist using GitHub Actions and PowerShell validation.
-
-For now, this checklist is the official release validation process.

@@ -3,5 +3,5 @@
   "description": "Example plugin: counts the projects in your workspace.",
   "version": "1.0.0",
   "script": "plugin.ps1",
-  "minimumDevToolsVersion": "0.5.0"
+  "minimumDevToolsVersion": "1.0.0"
 }

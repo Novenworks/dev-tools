@@ -1,6 +1,6 @@
 # DevTools — Project Context
 
-**Version:** v0.5.0 (see `VERSION`)  
+**Version:** v1.0.0 (see `VERSION`)  
 **Status:** Active Development  
 **Repository:** https://github.com/Novenworks/dev-tools  
 **Product:** DevTools  
@@ -175,21 +175,11 @@ Maintain a focused scope.
 
 ## Current Milestone
 
-**v0.5.0 — Repository Intelligence**
+**v1.0.0 — Stable Public Release**
 
-Shipped in this release:
+Everything in v0.5.x and v1.0 is implemented. See [docs/completion-checklist.md](docs/completion-checklist.md) for each item and how it was checked, and [CHANGELOG.md](CHANGELOG.md) for what shipped.
 
-- Shared repository state model across status, sync, Project Info, repair, and reporting
-- `dev sync` with fast-forward-only bulk updates (`dev update` preserved)
-- Repository Health with workspace counts and filters
-- Actionable classifications replacing "Could not update"
-- Guided upstream repair and safe merged-branch cleanup
-- Repository Maintenance menu and single-repository actions
-- Diagnostic report export
-- Deployment Manager (previously unreleased) ships here too
-- Behavioral repository test suite
-
-**Next focus (v0.5.x — Stabilization):** See [`.github/milestones.md`](.github/milestones.md) and [`.github/ISSUES_TO_CREATE.md`](.github/ISSUES_TO_CREATE.md).
+From 1.0, commands, exit codes, `config.json`, `.devtools.json`, and the plugin manifest stay compatible until 2.0. See [docs/commands.md](docs/commands.md#compatibility).
 
 ---
 
@@ -207,26 +197,11 @@ Roadmap detail lives in GitHub Issues, labels, and milestones. See:
 
 ### v0.5.0 — Repository Intelligence
 
-**Status:** Current release.
+**Status:** Shipped. Repository state model, safe sync, health, repair, cleanup, reporting, Deployment Manager.
 
-Repository state model, safe sync, health, repair, cleanup, reporting, Deployment Manager.
+### v1.0.0 — Stable Public Release
 
-### v0.5.x — Stabilization
-
-**Focus:** Polish, screenshots, installer edge cases, clean install validation, and real-world
-validation against very large workspaces.
-
-**Remaining:**
-
-- README screenshots
-- Clean Windows install test
-- Sync performance validation at ~300 repositories
-
-Status of every item: [docs/completion-checklist.md](docs/completion-checklist.md).
-
-### v1.0 — Stable Public Release
-
-Goals: stable command interface, complete documentation, mature onboarding, reliable automated validation, contributor-friendly workflow, installation packaging.
+**Status:** Current release. Includes all v0.5.x stabilization work.
 
 ---
 

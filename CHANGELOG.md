@@ -2,10 +2,18 @@
 
 All notable changes to DevTools are documented here.
 
-## Unreleased
+## v1.0.0
+
+**Stable Public Release**
+
+Everyday project work joins repository maintenance: favorites, project profiles, one-command start,
+guided publish, and plugins. DevTools now also installs from a zip and runs on macOS and Linux.
+Commands, settings, and exit codes stay compatible until 2.0.
 
 ### Added
 
+- A zip on GitHub Releases, so you can install without cloning. Every release zip is installed and used on Windows before it is published
+- [Security policy](SECURITY.md)
 - `dev favorites`: pin projects
 - `dev profile` and `.devtools.json`: an editor, dev server, docs, notes, and start steps per project
 - `dev start`: open the editor, dev server, and docs of a project. Commands that come from a project need your approval
@@ -25,7 +33,6 @@ All notable changes to DevTools are documented here.
 - `dev open` with an exact project name opens it without asking, even when longer names also match
 - Failed `dev self`, `dev test`, `dev deploy`, and `dev open` commands now return a failing exit code. They returned 0 before
 - Main Menu has 23 options. 1 to 14 are unchanged
-
 - `dev backup` lists the files it will save before asking
 - `dev backup` includes commits that were saved but never pushed, to GitHub or to the secondary remote
 - New deployment statuses `LINKED_TO_OTHER_REPOSITORY` and `MAPPING_NOT_FOUND`

@@ -15,7 +15,7 @@ $version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -Raw).Trim()
 
 if (-not [System.IO.Path]::IsPathRooted($OutputFolder)) { $OutputFolder = Join-Path $root $OutputFolder }
 New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
-$zip = Join-Path $OutputFolder "dev-tools-v$version.zip"
+$zip = Join-Path $OutputFolder "dev-tools.zip"
 
 & git -C $root archive --format=zip --prefix=dev-tools/ --output=$zip HEAD
 if ($LASTEXITCODE -ne 0) { throw 'git archive failed.' }

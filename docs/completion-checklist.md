@@ -19,11 +19,11 @@ continue the work. Update it in the same pull request as the change.
 | Damaged `config.json` gets a clear next step | Done | `Test-Core.ps1` |
 | Home, Menu, and Quick Actions never nest | Done | `Test-Workspace.ps1` moves between all three in one run |
 | Clone and backup show overall progress, no raw Git output | Done | `Test-Core.ps1`, `Test-Backup.ps1` |
-| Installer warns about other `dev` commands | Done | Code review. Needs the clean Windows run below |
+| Installer warns about other `dev` commands | Done | Code review, and the clean install test |
 | Installer checks every launcher file | Done | `Test-Workspace.ps1` |
-| README screenshots | Open | |
-| Clean Windows install test | Open | |
-| Sync measured at about 300 repositories | Open | |
+| README screenshots | Done | Recorded on Windows by `tools/Capture-Screens.ps1` |
+| Clean Windows install test | Done | `Test-CleanInstall.ps1` in CI: zip, install, new terminal, setup, commands, uninstall. Windows Server 2022 and 2025. Not run on a Windows 11 desktop |
+| Sync measured at about 300 repositories | Done | `Test-LargeWorkspace.ps1` in CI, with local remotes. [Results](testing.md) |
 | Favorites | Done | `Test-Workspace.ps1` |
 | Project profiles and `.devtools.json` | Done | `Test-Workspace.ps1` |
 | Workspace profiles | Done | `Test-Workspace.ps1` |
@@ -36,10 +36,10 @@ continue the work. Update it in the same pull request as the change.
 
 | Requirement | Status | How it was checked |
 | --- | --- | --- |
-| Installation package on GitHub Releases | Open | |
-| Security policy review | Open | |
-| Release checklist | Open | |
-| Complete documentation | Open | |
+| Installation package on GitHub Releases | Done | `release.yml` publishes the zip that it tested |
+| Security policy review | Done | [SECURITY.md](../SECURITY.md) |
+| Release checklist | Done | [releasing.md](releasing.md) |
+| Complete documentation | Done | Links checked. README, installation, commands, configuration, testing, releasing |
 
 ## Future ideas
 
@@ -47,8 +47,8 @@ continue the work. Update it in the same pull request as the change.
 | --- | --- | --- |
 | Plugin system | Done | `Test-Workspace.ps1`, [docs/plugins.md](plugins.md) |
 | Project summaries | Done | `Test-Workspace.ps1`. The Claude Code call itself is mocked in tests |
-| macOS and Linux | Open | Works on Linux. Needs its own CI job |
-| Landing page | Open | |
+| macOS and Linux | Done | Full test suite and clean install in CI on both |
+| Landing page | Done | `website/`. Checked at 14 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](design/website.md) |
 
 ## Held for the owner
 

@@ -39,7 +39,7 @@ A plugin is a folder with two files.
   "description": "Counts the projects in your workspace.",
   "version": "1.0.0",
   "script": "plugin.ps1",
-  "minimumDevToolsVersion": "0.5.0"
+  "minimumDevToolsVersion": "1.0.0"
 }
 ```
 
@@ -64,7 +64,7 @@ Write-Host "Your workspace is $($Context.WorkspacePath)"
 | --- | --- |
 | `Arguments` | The words typed after the command |
 | `WorkspacePath` | The workspace in use |
-| `DevToolsVersion` | For example `0.5.0` |
+| `DevToolsVersion` | For example `1.0.0` |
 | `PluginPath` | The folder of the plugin |
 
 Everything else inside DevTools can change between versions. Use `exit 1` to report a failure.

@@ -25,16 +25,32 @@ DevTools is an open-source project by Novenworks. The goal is simple: help devel
 
 ## Screenshots
 
-Screenshots coming soon.
+Recorded on Windows with a demo workspace.
 
-Recommended screenshots:
+**Sync** updates what is safe and explains what it left alone.
 
-- Home Dashboard
-- Doctor
-- Configure Wizard
-- Repository Health
-- Open Project
-- Settings
+![Output of dev sync: one repository updated, three current, three skipped with a reason](docs/screenshots/sync.png)
+
+**Repository Health** shows what needs attention.
+
+![Output of dev status: a count of each state and a table of three repositories that need attention](docs/screenshots/status.png)
+
+<details>
+<summary>More screens: Home, Doctor, Configure, Open Project, Publish, Settings</summary>
+
+![Home dashboard with System Status, Ready to Build](docs/screenshots/home.png)
+
+![Doctor checking Git, GitHub CLI, sign-in, and settings](docs/screenshots/doctor.png)
+
+![Setup wizard asking for the workspace folder and GitHub owners](docs/screenshots/configure.png)
+
+![Open Project listing seven projects](docs/screenshots/open.png)
+
+![Publish listing the files to save before asking](docs/screenshots/publish.png)
+
+![Settings menu](docs/screenshots/settings.png)
+
+</details>
 
 ---
 
@@ -109,7 +125,13 @@ Run **Doctor** to see what is installed and what is missing.
 
 ## Installation
 
-Install DevTools in three steps:
+**From a zip:** download `dev-tools.zip` from the [latest release](https://github.com/Novenworks/dev-tools/releases/latest), extract it to a folder you want to keep, open PowerShell in the extracted `dev-tools` folder, and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+**With Git**, which also lets `dev self update` install updates for you:
 
 ```powershell
 git clone https://github.com/Novenworks/dev-tools.git
@@ -460,12 +482,11 @@ Example:
 
 DevTools uses GitHub Issues, labels, and milestones to track future work.
 
-**Current planned milestones:**
+**Milestones:**
 
 - **v0.4.0** — Developer Command Center
-- **v0.5.0** — Repository Intelligence (current release)
-- **v0.5.x** — Stabilization
-- **v1.0** — Stable Public Release
+- **v0.5.0** — Repository Intelligence
+- **v1.0.0** — Stable Public Release (current release)
 
 See [docs/roadmap.md](docs/roadmap.md) for details.
 
@@ -477,9 +498,7 @@ See [docs/completion-checklist.md](docs/completion-checklist.md) for what is don
 
 ## Testing
 
-DevTools uses a lightweight manual smoke test before every GitHub release.
-
-See [docs/testing/smoke-test.md](docs/testing/smoke-test.md) for the current release checklist.
+See [docs/releasing.md](docs/releasing.md) for how a release is checked and published.
 
 ---
 
@@ -489,10 +508,9 @@ DevTools runs GitHub Actions on pushes and pull requests.
 
 The current CI checks:
 
-- PowerShell syntax
-- Required project files and command scripts
-- Example configuration validity
-- Home status focal with empty attention items (automated smoke)
+- The full test suite on Windows PowerShell 5.1, PowerShell 7, macOS, and Linux
+- A clean install from the release zip on each of them, through setup and the everyday commands
+- A sync of 300 repositories, with the result of each one checked
 
 **Optional:** [PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) adds extra PowerShell lint checks during `dev test`. Automated tests pass without it. To enable linting:
 
@@ -502,7 +520,7 @@ Install-Module PSScriptAnalyzer -Scope CurrentUser
 
 After the test summary, the runner also prints a **Development Environment** section listing required tools (Git, GitHub CLI) and optional tools (PSScriptAnalyzer, PowerShell 7, Node.js) with ASCII status markers.
 
-Manual smoke testing is still used before releases. See [docs/testing/smoke-test.md](docs/testing/smoke-test.md).
+A short [manual smoke test](docs/testing/smoke-test.md) covers what automation cannot see.
 
 Run the same checks locally from **any directory**:
 
@@ -625,6 +643,12 @@ No. Node.js is optional. Doctor will tell you if it is missing.
 
 ---
 
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report a problem and what DevTools can reach.
+
+---
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
@@ -643,4 +667,6 @@ Suggested GitHub topics:
 
 See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
-**v0.5.0 — Repository Intelligence** adds smart repository sync, Repository Health with filters, guided upstream repair, safe merged-branch cleanup, single-repository actions, and diagnostic report export — all built on one shared repository state model.
+**v1.0.0 — Stable Public Release** adds favorites, project profiles, `dev start`, guided publish, summaries, plugins, saved workspaces, a zip download, and macOS and Linux support.
+
+**v0.5.0 — Repository Intelligence** added smart repository sync, Repository Health with filters, guided upstream repair, safe merged-branch cleanup, single-repository actions, and diagnostic report export — all built on one shared repository state model.

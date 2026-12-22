@@ -2,7 +2,7 @@
 
 Copy each section below into a new GitHub Issue. Create milestones and labels first using `.github/labels.md` and `.github/milestones.md`.
 
-Before creating an issue, check [docs/completion-checklist.md](../docs/completion-checklist.md). Most of these are done.
+Before creating an issue, check [docs/completion-checklist.md](../docs/completion-checklist.md). All of these are done. They stay here as a record.
 
 ---
 
