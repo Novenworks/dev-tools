@@ -131,6 +131,8 @@ dev settings     # Change one setting at a time
 
 Manual editing of `config.json` is supported but rarely needed.
 
+If the file gets damaged, run `dev configure`. DevTools keeps the damaged file next to it as `config.damaged-<date>.json`, so you can copy back sections such as `deployments` and `backup`.
+
 ---
 
 ## See also

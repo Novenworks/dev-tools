@@ -177,6 +177,9 @@ Concurrency changes how long sync takes, never what it decides.
 `git fetch --prune` is read-only, so running several at once is safe. Each repository is still
 fetched exactly once.
 
+A fetch is stopped after 5 minutes, or after 1 minute of silence over HTTPS, and reported as a network
+problem. Fetches never wait for a typed username or password, so sign in first.
+
 Set the limit in `config.json`:
 
 ```json
@@ -394,7 +397,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 Then close and reopen PowerShell and run `dev`.
 
-`dev self update` refuses to pull when you have uncommitted local changes. It does not reset, discard, commit, or push.
+`dev self update` refuses to pull when you have uncommitted local changes. It only fast-forwards, so it never creates a merge. It does not reset, discard, commit, or push.
 
 Only the **User** PATH is modified. Admin privileges are not required.
 
@@ -470,7 +473,7 @@ Project Info is read-only. It does not modify files, install packages, or run de
 - Deployment `audit`, `plan`, `verify`, and `status` are read-only
 - Deployment `sync` shows the plan and requires confirmation before creating anything
 - Existing healthy Vercel projects are never modified, renamed, redeployed, or disconnected
-- Clone skips existing folders
+- Clone skips existing folders, and warns when the folder holds a different repository
 - Bulk sync is fast-forward only and never creates a merge commit
 - DevTools never runs `git reset`, `git clean`, `git stash`, or any force operation
 - DevTools never resolves conflicts, merges or rebases diverged histories, commits, or pushes without an explicit action

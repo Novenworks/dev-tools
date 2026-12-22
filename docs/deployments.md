@@ -309,6 +309,10 @@ Check the team slug in `config.json`, and confirm your token has access to that 
 
 Two or more Vercel projects could belong to one repository. Add a `projectMappings` entry, or connect the correct project to GitHub inside Vercel so the definitive Git-integration match applies.
 
+### `MAPPING_NOT_FOUND`
+
+A `projectMappings` entry names a Vercel project that does not exist. Check the spelling against the project name in Vercel. To create a new project instead, remove the entry.
+
 ### `LINKED_TO_OTHER_REPOSITORY`
 
 The Vercel project with this name or mapping is connected to another repository, so DevTools will not deploy to it. If you renamed the repository on GitHub, reconnect it in the Vercel project settings. If a `projectMappings` entry points at the wrong project, correct it. If another repository simply uses the same project name, rename that project in Vercel or create yours there by hand.
