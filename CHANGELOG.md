@@ -39,6 +39,7 @@ All notable changes to DevTools are documented here.
 - The installer keeps PATH entries such as `%USERPROFILE%\bin` as written. It used to replace them with a fixed folder
 - The installer no longer reports success when one of its checks failed
 - Claude Code opens in the project folder. It used to receive the folder path as a question
+- Setup and menus stop when input ends, such as in a script. They used to repeat forever
 - Moving between Home, the menu, and Quick Actions no longer stacks one inside another
 - `dev backup` no longer commits and pushes conflict markers, or commits while a merge, rebase, cherry-pick, revert, or bisect is unfinished, or while no branch is checked out
 - `dev backup` stops a repository whose new files look like secrets, such as a `.env` missing from `.gitignore`
