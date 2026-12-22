@@ -13,7 +13,7 @@ function Get-GitRemoteUrl {
         [string]$RemoteName
     )
 
-    Push-Location $RepoPath
+    Push-Location -LiteralPath $RepoPath
     try {
         $url = git remote get-url $RemoteName 2>$null
         if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($url)) {
@@ -55,7 +55,7 @@ function Add-GitRemote {
         [string]$Url
     )
 
-    Push-Location $RepoPath
+    Push-Location -LiteralPath $RepoPath
     try {
         if (Test-GitRemoteExists -RepoPath $RepoPath -RemoteName $RemoteName) {
             $null = git remote set-url $RemoteName $Url 2>&1 | Out-String
@@ -95,7 +95,7 @@ function Invoke-GitPushToRemote {
         return [pscustomobject]@{ Success = $false; ExitCode = -1; Reason = 'detached-head'; Output = $null }
     }
 
-    Push-Location $RepoPath
+    Push-Location -LiteralPath $RepoPath
     try {
         $output = (git push -u $RemoteName $Branch 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $exitCode = $LASTEXITCODE
@@ -127,7 +127,7 @@ function Invoke-GitBackupPush {
         [string]$RemoteName
     )
 
-    Push-Location $RepoPath
+    Push-Location -LiteralPath $RepoPath
     try {
         $branchesOutput = (git push $RemoteName --all 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $branchesExit = $LASTEXITCODE

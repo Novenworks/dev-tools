@@ -13,7 +13,7 @@ Built by Novenworks.
 
 ## Overview
 
-DevTools is a beginner-friendly Windows PowerShell utility for managing multiple local GitHub projects from one menu.
+DevTools is a beginner-friendly PowerShell utility for managing multiple local GitHub projects from one menu. It is built for Windows first and also runs on macOS and Linux.
 
 It helps you set up your workspace, clone repositories, check your development environment, keep hundreds of repositories healthy and safely synchronized, open project folders, and back up changes.
 
@@ -25,16 +25,32 @@ DevTools is an open-source project by Novenworks. The goal is simple: help devel
 
 ## Screenshots
 
-Screenshots coming soon.
+Recorded on Windows with a demo workspace.
 
-Recommended screenshots:
+**Sync** updates what is safe and explains what it left alone.
 
-- Home Dashboard
-- Doctor
-- Configure Wizard
-- Repository Health
-- Open Project
-- Settings
+![Output of dev sync: one repository updated, three current, three skipped with a reason](docs/screenshots/sync.png)
+
+**Repository Health** shows what needs attention.
+
+![Output of dev status: a count of each state and a table of three repositories that need attention](docs/screenshots/status.png)
+
+<details>
+<summary>More screens: Home, Doctor, Configure, Open Project, Publish, Settings</summary>
+
+![Home dashboard with System Status, Ready to Build](docs/screenshots/home.png)
+
+![Doctor checking Git, GitHub CLI, sign-in, and settings](docs/screenshots/doctor.png)
+
+![Setup wizard asking for the workspace folder and GitHub owners](docs/screenshots/configure.png)
+
+![Open Project listing seven projects](docs/screenshots/open.png)
+
+![Publish listing the files to save before asking](docs/screenshots/publish.png)
+
+![Settings menu](docs/screenshots/settings.png)
+
+</details>
 
 ---
 
@@ -52,6 +68,13 @@ Recommended screenshots:
 - **Diagnostic reports** — Export repository health as JSON and as pasteable Markdown
 - **Safe backup workflow** — Review changes and confirm before committing or pushing
 - **Project launcher** — Open a project in your preferred editor
+- **Start a project** — Open the editor, dev server, and docs with one command
+- **Favorites** — Pin the projects you use most
+- **Project profiles** — Keep an editor, dev command, docs, and notes per project, or share them in `.devtools.json`
+- **Workspaces** — Switch between, for example, client and personal folders
+- **Guided publish** — Commit, create a private repository, upload, and open a pull request, with a question before each step
+- **Project summary** — See what happened recently and what is unfinished
+- **Plugins** — Add your own commands
 - **Quick Actions** — Fast path for sync, open, health, and clone
 - **Recent Projects** — Jump back into projects you open most often
 - **Project Info** — Inspect Git status, stack, and quick actions
@@ -83,9 +106,8 @@ DevTools is useful for:
 
 **Required**
 
-- Windows
-- PowerShell
-- [Git](https://git-scm.com/download/win)
+- Windows with PowerShell 5.1 or later, or macOS or Linux with [PowerShell 7](https://aka.ms/powershell)
+- [Git](https://git-scm.com/downloads)
 - [GitHub CLI](https://cli.github.com/)
 - A GitHub account
 
@@ -103,7 +125,13 @@ Run **Doctor** to see what is installed and what is missing.
 
 ## Installation
 
-Install DevTools in three steps:
+**From a zip:** download `dev-tools.zip` from the [latest release](https://github.com/Novenworks/dev-tools/releases/latest), extract it to a folder you want to keep, open PowerShell in the extracted `dev-tools` folder, and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+**With Git**, which also lets `dev self update` install updates for you:
 
 ```powershell
 git clone https://github.com/Novenworks/dev-tools.git
@@ -117,7 +145,9 @@ Close and reopen PowerShell, then run:
 dev
 ```
 
-The installer adds DevTools to your **user PATH** only (no admin required) and creates `config.json` on first run.
+On macOS and Linux, run `sh install.sh` instead of the last line.
+
+The installer adds DevTools to your **user PATH** only (no admin required). The first time you run `dev`, it guides you through setup.
 
 Close and reopen PowerShell after installation so the updated PATH takes effect.
 
@@ -223,6 +253,13 @@ If DevTools is on your PATH after running `install.ps1`, you can use `dev` inste
 | `open` | Open a project in your default editor | `dev open` or `dev open walkreplay` |
 | `recent` | Open a recently used project | `dev recent` |
 | `info` | Inspect project details and quick actions | `dev info walkreplay` |
+| `favorites` | Open or manage favorite projects | `dev favorites add walkreplay` |
+| `start` | Open a project with its editor, dev server, and docs | `dev start walkreplay` |
+| `profile` | Set the editor, dev server, docs, and notes for a project | `dev profile walkreplay` |
+| `summary` | Summarize recent work on a project | `dev summary walkreplay` |
+| `publish` | Commit, upload, and open a pull request, one step at a time | `dev publish walkreplay` |
+| `workspace` | Switch between saved workspaces | `dev workspace use client` |
+| `plugins` | Add your own commands | `dev plugins` |
 | `help` | Show beginner-friendly help | `dev help` |
 | `test` | Run automated validation (works from any directory) | `dev test` |
 | `self` | Manage DevTools itself (test, update, version, doctor, info, PATH) | `dev self` |
@@ -286,6 +323,8 @@ Quick Actions are for the tasks you run most often:
 - Sync repositories
 - Clone missing repositories
 - Open Repository Maintenance
+- Open a favorite project
+- Start a project
 
 Launch from Home (when ready), the Main Menu, or directly:
 
@@ -332,6 +371,20 @@ DevTools remembers the projects you open most often so you can get back to work 
 On Home, recently opened projects appear when available. Press **O** to open one quickly.
 
 Recent data is stored locally in `config/recent-projects.json` and is not committed to Git.
+
+---
+
+## Start a Project
+
+Open everything a project needs:
+
+```powershell
+dev start walkreplay
+```
+
+DevTools opens your editor, starts the dev server it finds in `package.json`, and opens the docs you set. A command that comes from a project is shown to you and runs only after you agree. If it changes later, DevTools asks again.
+
+Change the steps with `dev profile walkreplay`, or share them with your team in [`.devtools.json`](docs/configuration.md#project-settings).
 
 ---
 
@@ -414,7 +467,10 @@ Example:
 - **Branch cleanup never force-deletes** and never removes a branch Git cannot prove is merged
 - **Upstream repair never deletes a branch** and refuses to switch when unmerged commits exist
 - **Repository reports are sanitized** — credentials embedded in remote URLs are stripped before anything is written to disk
-- `config.json` is local and ignored by Git
+- **Commands from a project need your approval**, and need it again when they change
+- **Plugins stay off** until you enable them
+- **Publish asks before every step** and stops when it finds a likely secret
+- `config.json` and everything in `config/` stay local and are ignored by Git
 - **Deployment audit, plan, verify, and status change nothing** — only `dev deploy sync` can create Vercel projects, and it always asks first
 - Healthy Vercel projects are never modified, renamed, redeployed, or disconnected
 - Your Vercel token is read from `VERCEL_TOKEN` only, and is never stored, logged, or printed
@@ -426,26 +482,23 @@ Example:
 
 DevTools uses GitHub Issues, labels, and milestones to track future work.
 
-**Current planned milestones:**
+**Milestones:**
 
 - **v0.4.0** — Developer Command Center
-- **v0.5.0** — Repository Intelligence (current release)
-- **v0.5.x** — Stabilization
-- **v1.0** — Stable Public Release
+- **v0.5.0** — Repository Intelligence
+- **v1.0.0** — Stable Public Release (current release)
 
 See [docs/roadmap.md](docs/roadmap.md) for details.
 
 See [`.github/milestones.md`](.github/milestones.md) and [`.github/labels.md`](.github/labels.md) for planning details.
 
-**Future ideas:** plugin system, cross-platform support, AI-assisted project summaries, dev server launch support.
+See [docs/completion-checklist.md](docs/completion-checklist.md) for what is done and how it was checked.
 
 ---
 
 ## Testing
 
-DevTools uses a lightweight manual smoke test before every GitHub release.
-
-See [docs/testing/smoke-test.md](docs/testing/smoke-test.md) for the current release checklist.
+See [docs/releasing.md](docs/releasing.md) for how a release is checked and published.
 
 ---
 
@@ -455,10 +508,9 @@ DevTools runs GitHub Actions on pushes and pull requests.
 
 The current CI checks:
 
-- PowerShell syntax
-- Required project files and command scripts
-- Example configuration validity
-- Home status focal with empty attention items (automated smoke)
+- The full test suite on Windows PowerShell 5.1, PowerShell 7, macOS, and Linux
+- A clean install from the release zip on each of them, through setup and the everyday commands
+- A sync of 300 repositories, with the result of each one checked
 
 **Optional:** [PSScriptAnalyzer](https://github.com/PowerShell/PSScriptAnalyzer) adds extra PowerShell lint checks during `dev test`. Automated tests pass without it. To enable linting:
 
@@ -468,7 +520,7 @@ Install-Module PSScriptAnalyzer -Scope CurrentUser
 
 After the test summary, the runner also prints a **Development Environment** section listing required tools (Git, GitHub CLI) and optional tools (PSScriptAnalyzer, PowerShell 7, Node.js) with ASCII status markers.
 
-Manual smoke testing is still used before releases. See [docs/testing/smoke-test.md](docs/testing/smoke-test.md).
+A short [manual smoke test](docs/testing/smoke-test.md) covers what automation cannot see.
 
 Run the same checks locally from **any directory**:
 
@@ -581,13 +633,19 @@ Yes, as long as you are signed in to GitHub CLI with access to those repositorie
 No. DevTools focuses on workspace management from the command line. GitHub Desktop is still a good choice if you prefer a graphical Git client.
 
 **Does it work on macOS or Linux?**  
-Not yet. DevTools is built for Windows today. Cross-platform support is on the long-term roadmap.
+Yes, with PowerShell 7. Windows comes first, so report anything that looks wrong elsewhere.
 
 **Is backup safe?**  
 Yes. Backup lists the files and asks for confirmation before committing or pushing. Repositories that are not safe to back up are skipped with a reason.
 
 **Do I need Node.js?**  
 No. Node.js is optional. Doctor will tell you if it is missing.
+
+---
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for how to report a problem and what DevTools can reach.
 
 ---
 
@@ -609,4 +667,6 @@ Suggested GitHub topics:
 
 See [CHANGELOG.md](CHANGELOG.md) for full release history.
 
-**v0.5.0 — Repository Intelligence** adds smart repository sync, Repository Health with filters, guided upstream repair, safe merged-branch cleanup, single-repository actions, and diagnostic report export — all built on one shared repository state model.
+**v1.0.0 — Stable Public Release** adds favorites, project profiles, `dev start`, guided publish, summaries, plugins, saved workspaces, a zip download, and macOS and Linux support.
+
+**v0.5.0 — Repository Intelligence** added smart repository sync, Repository Health with filters, guided upstream repair, safe merged-branch cleanup, single-repository actions, and diagnostic report export — all built on one shared repository state model.

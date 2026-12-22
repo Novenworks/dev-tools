@@ -25,7 +25,7 @@ Public summary of DevTools milestones. Detailed issue tracking lives in GitHub I
 
 ## v0.5.0 — Repository Intelligence
 
-**Status:** Current release.
+**Status:** Shipped.
 
 **Completed:**
 
@@ -45,28 +45,25 @@ Public summary of DevTools milestones. Detailed issue tracking lives in GitHub I
 
 ## v0.5.x — Stabilization
 
-**Focus:** Polish and reliability before expanding scope.
+**Status:** Shipped in v1.0.0.
 
-**Remaining:**
+**Done:**
 
+- Favorites, project profiles, `.devtools.json`, and workspaces
+- `dev start` with dev server detection
+- Guided publish
+- Safer installer and self-update
+- First-run and navigation fixes
+- Progress for clone and backup
 - README screenshots
 - Clean Windows install test
-- Installer polish
-- Real-world validation against very large workspaces
-- Edge-case fixes from early user feedback
-
-**Potential:**
-
-- Favorites
-- Project profiles
-- Workspace profiles
-- Project launch workflows
-- Self-update improvements
-- Guided publish workflow
+- Sync checked with 300 repositories
 
 ---
 
-## v1.0 — Stable Public Release
+## v1.0.0 — Stable Public Release
+
+**Status:** Current release.
 
 **Goals:**
 
@@ -81,9 +78,8 @@ Public summary of DevTools milestones. Detailed issue tracking lives in GitHub I
 
 ## Future ideas
 
-- Plugin system
-- Cross-platform support
-- AI-assisted project summaries
-- Dev server launch support
+All shipped: plugins, macOS and Linux support, project summaries, dev server launch, and the [website](design/website.md).
 
-See [`.github/ISSUES_TO_CREATE.md`](../.github/ISSUES_TO_CREATE.md) for issue drafts.
+The [StackPort proposal](platform-portability-roadmap.md) waits for a decision by the owner.
+
+See [completion-checklist.md](completion-checklist.md) for the status of every item, and [`.github/ISSUES_TO_CREATE.md`](../.github/ISSUES_TO_CREATE.md) for issue drafts.

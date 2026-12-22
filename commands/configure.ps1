@@ -2,7 +2,7 @@ function Read-WizardSetting {
     param(
         [Parameter(Mandatory = $true)][string]$Label,
         [Parameter(Mandatory = $true)][string]$Explanation,
-        [Parameter(Mandatory = $true)][string]$CurrentValue,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$CurrentValue,
         [string]$Hint = 'Or type a new value:'
     )
 
@@ -21,6 +21,9 @@ function Invoke-ConfigureWizard {
 
         $currentOwners = (@($Config.githubOwners) | ForEach-Object { $_.ToString() }) -join ', '
 
+        # The example owner is not yours, so first setup suggests the signed-in account.
+        if ($script:FirstRun) { $currentOwners = Get-GhUserName }
+
         $workspacePath = Read-WizardSetting `
             -Label 'Workspace' `
             -Explanation 'This is where DevTools stores and manages your Git repositories.' `
@@ -32,6 +35,12 @@ function Invoke-ConfigureWizard {
             -Explanation 'Enter one or more GitHub usernames or organizations separated by commas.' `
             -CurrentValue $currentOwners `
             -Hint 'Or type one or more owners separated by commas:'
+
+        # A few tries, so input that ended can never loop forever.
+        for ($try = 0; $try -lt 3 -and [string]::IsNullOrWhiteSpace($ownersInput); $try++) {
+            ShowWarning 'At least one GitHub owner is needed. Your own user name is fine.'
+            $ownersInput = "$(Read-Host 'GitHub Owners')"
+        }
 
         Write-Host 'Default Editor' -ForegroundColor Cyan
         ShowInfo 'Choose which editor opens when selecting Open Project.'

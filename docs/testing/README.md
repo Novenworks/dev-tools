@@ -10,7 +10,7 @@ It is not intended to replace automated testing. The goal is to catch obvious re
 
 DevTools is a Windows PowerShell CLI that interacts with Git, GitHub CLI, and your local filesystem. Many flows depend on your machine, your GitHub account, and your workspace setup.
 
-A short manual checklist is the most practical way to validate releases today without building a full test harness.
+CI installs the release zip and runs the main commands on Windows, macOS, and Linux. A short manual checklist covers what it cannot see.
 
 ## How long it takes
 

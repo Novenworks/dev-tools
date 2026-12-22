@@ -6,6 +6,18 @@ For a quick overview, see the [README](../README.md).
 
 ---
 
+## Compatibility
+
+From version 1.0 until 2.0:
+
+- Commands, their arguments, and their aliases keep working.
+- A command that succeeds returns exit code 0. One that fails or leaves something undone returns another number.
+- `config.json`, `.devtools.json`, and plugin manifests that work today keep working. New settings are optional.
+
+The text on screen and the order of menus can change. Scripts should use commands and exit codes.
+
+---
+
 ## Command index
 
 | Command | Description |
@@ -17,6 +29,19 @@ For a quick overview, see the [README](../README.md).
 | `dev recent` | Open a recent project |
 | `dev info` | Inspect a project |
 | `dev open` | Search and open a project |
+| `dev open <name> --with <editor>` | Open with another editor, this time only |
+| `dev favorites` | Favorite projects |
+| `dev favorites add\|remove <name>` | Change your favorites |
+| `dev start [name]` | Open a project with its editor, dev server, and docs |
+| `dev start <name> --workflow <workflow>` | Run a named list of steps |
+| `dev profile [name]` | Set the editor, dev server, docs, notes, and start steps of a project |
+| `dev summary [name]` | Summarize recent work from local Git history |
+| `dev summary <name> --ai` | The same, written by Claude Code. Asks before anything is sent |
+| `dev publish [name]` | Commit, upload, and open a pull request, one step at a time |
+| `dev workspace` | Saved workspaces |
+| `dev workspace list` | List them |
+| `dev workspace use\|add\|save\|remove <name>` | Switch, create, save the current one, or remove |
+| `dev plugins` | Plugins. See [plugins.md](plugins.md) |
 | `dev doctor` | Development environment check |
 | `dev test` | Automated validation suite |
 | `dev self` | DevTools self-management menu |
@@ -70,14 +95,16 @@ Menu options:
 4. Sync Repositories  
 5. Clone Missing Repositories  
 6. Repository Maintenance  
-7. Main Menu  
-8. Exit  
+7. Favorites  
+8. Start a Project  
+9. Main Menu  
+10. Exit  
 
 Returns to Quick Actions after each action unless you choose Main Menu or Exit.
 
 ### Main Menu
 
-Includes Home, Quick Actions, Recent Projects, Project Info, Doctor, Configure, Settings, Clone, Sync repositories, Repository health, Repository maintenance, Backup, Open project, Deployment Manager, Help, and Exit (16 options).
+Includes Home, Quick Actions, Recent Projects, Project Info, Doctor, Configure, Settings, Clone, Sync repositories, Repository health, Repository maintenance, Backup, Open project, Deployment Manager, Favorites, Start, Summary, Profile, Publish, Workspaces, Plugins, Help, and Exit (23 options).
 
 ---
 
@@ -369,7 +396,9 @@ Commands under `dev self` manage **DevTools itself** — testing, inspection, sa
 | --- | --- |
 | `dev self` | Interactive menu for DevTools self-management |
 | `dev self test` | Run the same automated tests as `dev test` |
-| `dev self update` | Safely pull latest changes when the working tree is clean |
+| `dev self update` | Show the versions and changes, ask, then update |
+| `dev self update --check` | Only look for an update |
+| `dev self update --yes` | Update without asking |
 | `dev self version` | Show DevTools version and repository URL |
 | `dev self doctor` | Diagnose this DevTools installation (files, Git status) |
 | `dev self info` | Show install path, config path, version, and Git details |
@@ -397,7 +426,9 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 Then close and reopen PowerShell and run `dev`.
 
-`dev self update` refuses to pull when you have uncommitted local changes. It only fast-forwards, so it never creates a merge. It does not reset, discard, commit, or push.
+`dev self update` refuses to update when you have uncommitted local changes. It only fast-forwards, so it never creates a merge. It does not reset, discard, commit, or push.
+
+After an update it prints the command that takes you back to the version you had. Copies installed from a zip are updated by downloading the new zip; `dev self update` tells you when there is one.
 
 Only the **User** PATH is modified. Admin privileges are not required.
 
@@ -442,6 +473,61 @@ dev recent
 
 On Home, press **O** to open a recent project when the list is shown.
 
+### Favorites
+
+```powershell
+dev favorites
+dev favorites add walkreplay
+dev favorites remove walkreplay
+```
+
+You can also add a project from Project Info. A project whose folder is missing stays on the list, marked as missing.
+
+### Start a project
+
+`dev start walkreplay` runs these steps, unless the project sets its own:
+
+1. Open the editor of the project
+2. Open the docs, when they are set
+3. Start the dev server, when there is one
+
+The dev server is the `dev`, `start`, or `serve` script in `package.json`, run with the package manager of the project, or `manage.py runserver`. It opens in its own terminal window where possible.
+
+The first time a command from a project would run, DevTools shows it and asks. Your answer is kept for that exact command in that exact folder.
+
+### Project profile
+
+`dev profile walkreplay` asks for an editor, dev server command, docs, notes, and start steps. Press Enter to keep a value, or type `-` to clear it. Profiles are saved on your computer only. See [configuration.md](configuration.md#project-settings).
+
+### Project summary
+
+`dev summary walkreplay` shows recent commits and unfinished work. Nothing leaves your computer.
+
+With `--ai`, Claude Code writes a short text from that same list of facts. DevTools asks first, and sends commit subjects and file names, not file contents. It needs Claude Code installed and signed in.
+
+### Publish
+
+`dev publish walkreplay` takes a project online. It asks before each step:
+
+1. Commit your changes with a message you type
+2. Create a GitHub repository when there is none, private unless you choose public
+3. Upload the branch
+4. Open the pull request page, when you are not on the main branch
+
+It stops when new files, or files anywhere in the history that would be uploaded, look like secrets. The check reads names, not contents.
+
+### Workspaces
+
+A workspace is a folder, its GitHub owners, and an editor.
+
+```powershell
+dev workspace save personal
+dev workspace add client
+dev workspace use client
+```
+
+The settings you had before your first switch are saved as `default`. Removing a workspace never touches its folder.
+
 ### Home dashboard
 
 When all required checks pass, Home shows **Ready to Build** and *Everything required is ready.*
@@ -459,7 +545,7 @@ dev info
 dev info walkreplay
 ```
 
-Project Info is read-only. It does not modify files, install packages, or run dev servers.
+Looking at a project changes nothing. From the same screen you can open it with another editor, start it, or add it to your favorites.
 
 ---
 
@@ -481,6 +567,9 @@ Project Info is read-only. It does not modify files, install packages, or run de
 - Upstream repair refuses to switch branches when unmerged commits exist, and never deletes a branch
 - Branch cleanup never force-deletes and never deletes a branch Git cannot prove is merged
 - Repository reports never contain credentials
+- A command that comes from a project runs only after you approve it, and again after it changes
+- `dev publish` asks before each step, never force-pushes, and creates private repositories unless you choose public
+- Plugins run only after you enable them, and are switched off when their files change
 - Project Info may open a GitHub URL in your browser when you choose that action
 
 ---
@@ -490,6 +579,7 @@ Project Info is read-only. It does not modify files, install packages, or run de
 - [Installation guide](installation.md)
 - [Configuration](configuration.md)
 - [Deployment Manager](deployments.md)
+- [Plugins](plugins.md)
 - [Testing](testing.md)
 - [Roadmap](roadmap.md)
 - [FAQ](faq.md)

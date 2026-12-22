@@ -208,12 +208,9 @@ function Invoke-DevToolsTestSuite {
     Write-Host 'Running automated validation...' -ForegroundColor DarkGray
     Write-Host ''
 
-    $runner = 'powershell.exe'
+    # The PowerShell that is running now, so the result matches what you use.
+    $runner = (Get-Process -Id $PID).Path
     $runnerArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $testScript)
-
-    if (Test-CommandExists 'pwsh') {
-        $runner = (Get-Command pwsh).Source
-    }
 
     $testOutput = @(& $runner @runnerArgs 2>&1)
     foreach ($line in $testOutput) {

@@ -30,6 +30,20 @@ powershell -ExecutionPolicy Bypass -File ./tests/Test-DevTools.ps1
 - The Deployment Manager suite (`tests/Test-Deploy.ps1`)
 - The backup suite (`tests/Test-Backup.ps1`)
 - Configuration recovery, clone, self-update, and Home (`tests/Test-Core.ps1`)
+- Favorites, profiles, workspaces, start, publish, summary, plugins, first run, and install (`tests/Test-Workspace.ps1`)
+
+CI runs them on Windows PowerShell 5.1, and on PowerShell 7 on Windows, macOS, and Linux.
+
+---
+
+## Clean install and large workspace tests
+
+These run in CI, not in `dev test`.
+
+- `tests/Test-CleanInstall.ps1` takes the release zip, installs it, opens a new terminal, completes setup, uses the main commands, and uninstalls. It changes the user PATH, so on your own computer it needs `-AllowPathChanges`.
+- `tests/Test-LargeWorkspace.ps1` syncs 300 repositories and checks the result of every one.
+
+**Measured on GitHub's Windows runner, Windows PowerShell 5.1, 300 repositories, 8 at once:** `dev sync` took 93 seconds and `dev status` took 52 seconds. The remotes were local folders, so a real sync also waits for GitHub. A faster computer needs less: the same test took 17 and 11 seconds on Linux.
 
 ---
 

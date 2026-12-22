@@ -1,0 +1,45 @@
+name: Screenshots
+
+# Records what DevTools prints on Windows. See docs/screenshots/README.md.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/Capture-Screens.ps1
+      - .github/workflows/screenshots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture screens
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Record the screens
+        shell: powershell
+        env:
+          # Home shows its ready state only when GitHub CLI is signed in.
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/Capture-Screens.ps1 -OutputFile "$PWD\screens.json"
+
+      - name: Upload the recording
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens.json
+
+      # Lets maintainers read the recording from the log as well.
+      - name: Print the recording
+        shell: pwsh
+        run: |
+          $bytes = [System.IO.File]::ReadAllBytes("$PWD/screens.json")
+          $memory = [System.IO.MemoryStream]::new()
+          $gzip = [System.IO.Compression.GZipStream]::new($memory, [System.IO.Compression.CompressionLevel]::Optimal)
+          $gzip.Write($bytes, 0, $bytes.Length); $gzip.Dispose()
+          $text = [Convert]::ToBase64String($memory.ToArray())
+          for ($i = 0; $i -lt $text.Length; $i += 1000) { "SCREENS " + $text.Substring($i, [Math]::Min(1000, $text.Length - $i)) }

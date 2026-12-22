@@ -343,8 +343,9 @@ function Get-VercelProjects {
     .SYNOPSIS
         Retrieves every Vercel project for the configured account or team.
     .DESCRIPTION
-        Follows Vercel's cursor pagination. Never assumes the account holds fewer
-        than one page of projects.
+        Follows Vercel's pagination. The next page is named by a timestamp, sent back
+        as "until", or by a token, sent back as "from". Never assumes the account
+        holds fewer than one page of projects.
     #>
     param(
         [string]$TeamId,
@@ -353,14 +354,15 @@ function Get-VercelProjects {
     )
 
     $projects = @()
-    $until = $null
+    $cursor = @{}
+    $seen = @{}
     $page = 0
 
     while ($page -lt $MaxPages) {
         $page++
 
         $query = @{ limit = "$PageSize" }
-        if ($until) { $query['until'] = "$until" }
+        foreach ($key in $cursor.Keys) { $query[$key] = $cursor[$key] }
 
         $result = Invoke-VercelApi -Path '/v9/projects' -Query $query -TeamId $TeamId
 
@@ -373,8 +375,11 @@ function Get-VercelProjects {
             }
         }
 
+        $added = 0
         foreach ($record in @($result.Data.projects)) {
-            if ($null -eq $record) { continue }
+            if ($null -eq $record -or $seen["$($record.id)"]) { continue }
+            $seen["$($record.id)"] = $true
+            $added++
             $projects += (ConvertFrom-VercelProject -Record $record)
         }
 
@@ -387,7 +392,18 @@ function Get-VercelProjects {
             break
         }
 
-        $until = $next
+        # A page without anything new means the list cannot be read to its end.
+        # Reporting it as complete could plan projects that already exist.
+        if ($added -eq 0 -or $page -eq $MaxPages) {
+            return [pscustomobject]@{
+                Success      = $false
+                Projects     = @($projects)
+                Error        = 'Vercel did not return the complete list of projects.'
+                AuthRequired = $false
+            }
+        }
+
+        $cursor = if ("$next" -match '^\d+$') { @{ until = "$next" } } else { @{ from = "$next" } }
     }
 
     return [pscustomobject]@{

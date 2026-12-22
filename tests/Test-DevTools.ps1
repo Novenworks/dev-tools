@@ -71,7 +71,9 @@ Write-Host ''
 $requiredFiles = @(
     'dev-core.ps1'
     'dev.cmd'
+    'bin/dev'
     'install.ps1'
+    'install.sh'
     'config.example.json'
     'README.md'
     'CHANGELOG.md'
@@ -87,12 +89,12 @@ $versionPath = Join-Path $ProjectRoot 'VERSION'
 if (Test-Path -LiteralPath $versionPath) {
     $versionValue = (Get-Content -LiteralPath $versionPath -Raw).Trim()
 
-    if ($versionValue -eq '0.5.0') {
-        Write-TestPass 'VERSION is 0.5.0'
-    }
-    else {
-        Write-TestFailure "VERSION expected 0.5.0 but found: $versionValue"
-    }
+    if ($versionValue -match '^\d+\.\d+\.\d+$') { Write-TestPass "VERSION is valid: $versionValue" }
+    else { Write-TestFailure "VERSION is not a valid version: $versionValue" }
+
+    # A release takes its notes from this heading.
+    if ((Get-Content -LiteralPath (Join-Path $ProjectRoot 'CHANGELOG.md')) -contains "## v$versionValue") { Write-TestPass "CHANGELOG describes v$versionValue" }
+    else { Write-TestFailure "CHANGELOG.md has no section for v$versionValue" }
 }
 else {
     Write-TestFailure 'VERSION file missing'
@@ -346,7 +348,7 @@ Test-ReadmeContains -Text 'Commands' -Label 'Commands' | Out-Null
 Test-ReadmeContains -Text 'Roadmap' -Label 'Roadmap' | Out-Null
 Test-ReadmeContains -Text 'install.ps1' -Label 'install.ps1' | Out-Null
 Test-ReadmeContains -Text 'ExecutionPolicy Bypass' -Label 'ExecutionPolicy Bypass install' | Out-Null
-Test-ReadmeContains -Text 'v0.5.0' -Label 'v0.5.0' | Out-Null
+Test-ReadmeContains -Text "v$versionValue" -Label 'the current version' | Out-Null
 
 $readmePath = Join-Path $ProjectRoot 'README.md'
 $readmeContent = Get-Content -LiteralPath $readmePath -Raw
@@ -378,7 +380,7 @@ if (Test-Path -LiteralPath $installationDocPath) {
 }
 
 # Verify main commands are loadable (syntax-only via AST on command scripts)
-$mainCommands = @('home', 'menu', 'configure', 'settings', 'doctor', 'clone', 'update', 'sync', 'status', 'repos', 'backup', 'open', 'help', 'quick', 'recent', 'info', 'test', 'self', 'deploy')
+$mainCommands = @('home', 'menu', 'configure', 'settings', 'doctor', 'clone', 'update', 'sync', 'status', 'repos', 'backup', 'open', 'help', 'quick', 'recent', 'info', 'test', 'self', 'deploy', 'inventory', 'favorites', 'workspace', 'start', 'summary', 'plugins', 'profile', 'publish')
 
 foreach ($commandName in $mainCommands) {
     $commandPath = Join-Path $ProjectRoot "commands\$commandName.ps1"
@@ -496,6 +498,24 @@ if (Test-Path -LiteralPath $coreTestScript) {
 }
 else {
     Write-TestFailure 'Core tests missing: tests/Test-Core.ps1'
+}
+
+# Favorites, profiles, workspaces, start, publish, summary, plugins, first run, install.
+$workspaceTestScript = Join-Path $ProjectRoot 'tests\Test-Workspace.ps1'
+
+if (Test-Path -LiteralPath $workspaceTestScript) {
+    Write-Host ''
+    & $childRunner -NoProfile -ExecutionPolicy Bypass -File $workspaceTestScript
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-TestPass 'Workspace tests passed'
+    }
+    else {
+        Write-TestFailure "Workspace tests failed (exit code $LASTEXITCODE)"
+    }
+}
+else {
+    Write-TestFailure 'Workspace tests missing: tests/Test-Workspace.ps1'
 }
 
 # Optional development tools (does not affect pass/fail)

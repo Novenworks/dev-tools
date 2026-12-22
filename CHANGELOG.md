@@ -2,10 +2,37 @@
 
 All notable changes to DevTools are documented here.
 
-## Unreleased
+## v1.0.0
+
+**Stable Public Release**
+
+Everyday project work joins repository maintenance: favorites, project profiles, one-command start,
+guided publish, and plugins. DevTools now also installs from a zip and runs on macOS and Linux.
+Commands, settings, and exit codes stay compatible until 2.0.
+
+### Added
+
+- A zip on GitHub Releases, so you can install without cloning. Every release zip is installed and used on Windows before it is published
+- [Security policy](SECURITY.md)
+- `dev favorites`: pin projects
+- `dev profile` and `.devtools.json`: an editor, dev server, docs, notes, and start steps per project
+- `dev start`: open the editor, dev server, and docs of a project. Commands that come from a project need your approval
+- `dev workspace`: switch between saved folders, owners, and editors
+- `dev publish`: commit, create a private repository, upload, and open a pull request, with a question before each step
+- `dev summary`: recent work and unfinished changes. `--ai` writes it as text with Claude Code, after asking
+- `dev plugins`: add your own commands. See `docs/plugins.md`
+- `dev open <name> --with <editor>`
+- macOS and Linux support with PowerShell 7 (`install.sh`)
+- `dev self update --check` and `--yes`
 
 ### Changed
 
+- `dev self update` shows both versions and what changed, asks first, and explains how to go back. Scripts that relied on it not asking need `--yes`
+- `dev self install` asks when another `dev` command exists, instead of refusing
+- `dev clone` and `dev backup` show overall progress and hide raw Git output unless something fails
+- `dev open` with an exact project name opens it without asking, even when longer names also match
+- Failed `dev self`, `dev test`, `dev deploy`, and `dev open` commands now return a failing exit code. They returned 0 before
+- Main Menu has 23 options. 1 to 14 are unchanged
 - `dev backup` lists the files it will save before asking
 - `dev backup` includes commits that were saved but never pushed, to GitHub or to the secondary remote
 - New deployment statuses `LINKED_TO_OTHER_REPOSITORY` and `MAPPING_NOT_FOUND`
@@ -15,10 +42,22 @@ All notable changes to DevTools are documented here.
 
 ### Fixed
 
+- Setup now runs after a normal install. The installer created `config.json` itself, so the wizard was skipped
+- The installer keeps PATH entries such as `%USERPROFILE%\bin` as written. It used to replace them with a fixed folder
+- The installer no longer reports success when one of its checks failed
+- Claude Code opens in the project folder. It used to receive the folder path as a question
+- Setup and menus stop when input ends, such as in a script. They used to repeat forever
+- Open Project no longer prints its list twice
+- `dev backup` saves your message exactly as typed. Quotes in it could be read as Git options on Windows PowerShell 5.1
+- Accents in commit messages are shown correctly on Windows PowerShell 5.1
+- `dev self` without anything after it opens its menu
+- Project folders with brackets in their name are recognized
+- Moving between Home, the menu, and Quick Actions no longer stacks one inside another
 - `dev backup` no longer commits and pushes conflict markers, or commits while a merge, rebase, cherry-pick, revert, or bisect is unfinished, or while no branch is checked out
 - `dev backup` stops a repository whose new files look like secrets, such as a `.env` missing from `.gitignore`
 - `dev backup` no longer says "Backup complete" after a failed commit, and shows why Git failed
 - `dev deploy` no longer reports or deploys to a Vercel project that is connected to a different repository
+- `dev deploy` reads every page of a Vercel account with more than 100 projects, and stops with an error if the list is incomplete
 - `dev deploy` no longer treats a failed Vercel lookup as "never deployed"
 - `dev deploy` reports a GitHub error as `UNKNOWN` instead of `NOT_DEPLOYABLE`
 - `dev deploy` no longer plans a new project when a `projectMappings` entry is misspelled

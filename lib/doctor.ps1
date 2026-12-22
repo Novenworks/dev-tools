@@ -76,7 +76,7 @@ function Get-DevToolsRequiredChecks {
     $workspaceExists = $false
 
     if ($Config -and $Config.workspacePath) {
-        $workspaceExists = Test-Path $Config.workspacePath
+        $workspaceExists = Test-Path -LiteralPath $Config.workspacePath
     }
 
     $gitVersion = Get-ToolVersionNumber -Command 'git'
@@ -87,19 +87,20 @@ function Get-DevToolsRequiredChecks {
         $ghAuthenticated = Test-GhAuthenticated
     }
 
+    $ghInstall = Get-PackageInstallCommand -Tool 'gh'
     $editorSelected = $Config -and -not [string]::IsNullOrWhiteSpace($Config.defaultEditor)
 
     return @(
         (New-DoctorCheck -Id 'git' -Label 'Git' -Passed ([bool]$gitVersion) -Version $gitVersion `
             -StatusText $(if ($gitVersion) { 'Installed' } else { 'Not Installed' }) `
             -WhyItMatters $catalog.git.WhyItMatters `
-            -SuggestedAction $(if ($gitVersion) { $catalog.git.InstalledAction } else { $catalog.git.MissingAction })),
+            -SuggestedAction $(if ($gitVersion) { $catalog.git.InstalledAction } else { "$($catalog.git.MissingAction) Download: $(Get-ToolDownloadUrl -Tool 'git')" })),
         (New-DoctorCheck -Id 'gh' -Label 'GitHub CLI' -Passed ([bool]$ghVersion) -Version $ghVersion `
             -StatusText $(if ($ghVersion) { 'Installed' } else { 'Not Installed' }) `
             -WhyItMatters $catalog.gh.WhyItMatters `
-            -SuggestedAction $(if ($ghVersion) { $catalog.gh.InstalledAction } else { $catalog.gh.MissingAction }) `
-            -CanFixInteractively:(-not $ghVersion) `
-            -FixCommand 'winget install GitHub.cli -e --accept-source-agreements --accept-package-agreements'),
+            -SuggestedAction $(if ($ghVersion) { $catalog.gh.InstalledAction } else { "$($catalog.gh.MissingAction) Download: $(Get-ToolDownloadUrl -Tool 'gh')" }) `
+            -CanFixInteractively:(-not $ghVersion -and $ghInstall) `
+            -FixCommand $ghInstall),
         (New-DoctorCheck -Id 'gh-auth' -Label 'GitHub Login' -Passed $ghAuthenticated `
             -StatusText $(if ($ghAuthenticated) { 'Signed in' } else { 'Not signed in' }) `
             -WhyItMatters $catalog.'gh-auth'.WhyItMatters `
@@ -126,6 +127,7 @@ function Get-DevToolsOptionalChecks {
     $nodeVersion = Get-ToolVersionNumber -Command 'node'
     $npmVersion = Get-ToolVersionNumber -Command 'npm'
     $nodeInstalled = [bool]$nodeVersion
+    $nodeInstall = Get-PackageInstallCommand -Tool 'node'
 
     $npmPassed = [bool]$npmVersion
     $npmStatus = if ($npmVersion) { 'Installed' } else { 'Not Installed' }
@@ -144,9 +146,9 @@ function Get-DevToolsOptionalChecks {
         (New-DoctorCheck -Id 'node' -Label 'Node.js' -Passed $nodeInstalled -Optional -Version $nodeVersion `
             -StatusText $(if ($nodeVersion) { 'Installed' } else { 'Not Installed' }) `
             -WhyItMatters $catalog.node.WhyItMatters `
-            -SuggestedAction $(if ($nodeVersion) { $catalog.node.InstalledAction } else { $catalog.node.MissingAction }) `
-            -CanFixInteractively:(-not $nodeInstalled) `
-            -FixCommand 'winget install OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements'),
+            -SuggestedAction $(if ($nodeVersion) { $catalog.node.InstalledAction } else { "$($catalog.node.MissingAction) Download: $(Get-ToolDownloadUrl -Tool 'node')" }) `
+            -CanFixInteractively:(-not $nodeInstalled -and $nodeInstall) `
+            -FixCommand $nodeInstall),
         (New-DoctorCheck -Id 'npm' -Label 'npm' -Passed $npmPassed -Optional `
             -StatusText $npmStatus `
             -WhyItMatters $catalog.npm.WhyItMatters `

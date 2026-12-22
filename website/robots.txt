@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://devtools-by-novenworks.vercel.app/sitemap.xml

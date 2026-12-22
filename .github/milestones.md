@@ -39,19 +39,7 @@ DevTools uses GitHub milestones to group related work. Create these milestones m
 
 **Purpose:** Polish and reliability after v0.5.0.
 
-**Issues:**
-
-- Add README screenshots
-- Test clean Windows install flow
-- Installer polish
-- Validate sync performance against a ~300-repository workspace
-- Onboarding edge-case fixes
-- Add favorite projects
-- Add project profiles
-- Add workspace profiles
-- Add project launch workflows
-- Self-update improvements
-- Guided publish workflow
+**Done:** README screenshots, clean Windows install test, sync of 300 repositories, installer polish, onboarding fixes, favorites, project profiles, workspace profiles, launch workflows, self-update, guided publish. See [docs/completion-checklist.md](../docs/completion-checklist.md).
 
 ---
 
@@ -59,22 +47,12 @@ DevTools uses GitHub milestones to group related work. Create these milestones m
 
 **Purpose:** Stable public-ready release with documentation, packaging, and clear contribution workflow.
 
-**Issues:**
-
-- Finalize README and screenshots
-- Add installation package
-- Security policy review
-- Release checklist validation
-- Validate clean install path on fresh Windows
+**Done:** README and screenshots, installation package, security policy, release checklist, clean install on Windows Server 2022 and 2025.
 
 ---
 
 ## Future Ideas
 
-- AI project summaries
-- Launch dev server automatically
-- `.devtools.json` project profiles
-- Cross-platform support
-- Website landing page
+**Done:** plugins, project summaries, macOS and Linux support, website.
 
 See `.github/ISSUES_TO_CREATE.md` for copy-paste issue drafts.

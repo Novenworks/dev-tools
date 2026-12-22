@@ -11,7 +11,8 @@ switch ($subCommand) {
         exit $exitCode
     }
     'update' {
-        $exitCode = Invoke-DevToolsSelfUpdate
+        $updateArguments = @($script:DevToolsCommandArgs)
+        $exitCode = Invoke-DevToolsSelfUpdate -Yes:($updateArguments -contains '--yes') -CheckOnly:($updateArguments -contains '--check')
         exit $exitCode
     }
     'version' {
@@ -44,17 +45,18 @@ switch ($subCommand) {
     }
     default {
         ShowCommandScreen -Heading 'DevTools Self' -Description @(
-            'Manage DevTools itself — testing, inspection, updates, and PATH setup.'
+            'Manage DevTools itself - testing, inspection, updates, and PATH setup.'
         )
         ShowInfo 'Usage:'
         ShowInfo '  dev self'
         ShowInfo '  dev self test'
-        ShowInfo '  dev self update'
+        ShowInfo '  dev self update [--check | --yes]'
         ShowInfo '  dev self version'
         ShowInfo '  dev self doctor'
         ShowInfo '  dev self info'
         ShowInfo '  dev self install'
         ShowInfo '  dev self uninstall'
         ShowInfo '  dev self path'
+        exit 1
     }
 }

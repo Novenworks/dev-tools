@@ -252,7 +252,7 @@ function Get-RepositoryHealthSummaryLines {
 function Test-RepositoryWorkspaceReady {
     if (-not (Test-RequireGit)) { return $false }
 
-    if (-not (Test-Path $Config.workspacePath)) {
+    if (-not (Test-Path -LiteralPath $Config.workspacePath)) {
         ShowWarning 'Your workspace folder is not set up yet.'
         ShowInfo 'Next step: run Configure first.'
         return $false
@@ -885,15 +885,15 @@ function Invoke-RepositoryActionsMenu {
                 return
             }
             '2' {
-                ShowInfo "Opening $($Project.Name) in Explorer..."
-                explorer $Project.FullName
+                ShowInfo "Opening $($Project.Name) in $(Get-FileManagerName)..."
+                $null = Open-ExternalTarget -Target $Project.FullName
                 Wait-ForKey -Message 'Press Enter to continue'
             }
             '3' {
                 $webUrl = ConvertTo-GitHubWebUrl -RemoteUrl $state.RemoteUrl
                 if ($webUrl) {
                     ShowInfo 'Opening GitHub repository in your browser...'
-                    Start-Process $webUrl
+                    $null = Open-ExternalTarget -Target $webUrl
                 }
                 else {
                     ShowWarning 'No GitHub remote URL was found for this repository.'

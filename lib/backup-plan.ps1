@@ -111,16 +111,21 @@ function Get-UnpushedSecretFiles {
     .DESCRIPTION
         A file that was committed and later deleted is still in the history.
         -AllBranches matches the secondary push, which sends every branch.
+        -RemoteName skips only commits that this remote already has. Empty skips none.
+        Without it, commits on any remote are skipped.
     #>
     param(
         [Parameter(Mandatory = $true)][string]$RepoPath,
-        [switch]$AllBranches
+        [switch]$AllBranches,
+        [AllowEmptyString()][string]$RemoteName
     )
 
-    $from = if ($AllBranches) { '--branches' } else { 'HEAD' }
+    $range = @($(if ($AllBranches) { '--branches' } else { 'HEAD' }))
+    if (-not $PSBoundParameters.ContainsKey('RemoteName')) { $range += @('--not', '--remotes') }
+    elseif ($RemoteName) { $range += @('--not', "--remotes=$RemoteName") }
 
-    $result = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @(
-        '-c', 'core.quotepath=false', 'log', $from, '--not', '--remotes', '--diff-filter=ACR', '--name-only', '--format='
+    $result = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs (
+        @('-c', 'core.quotepath=false', 'log') + $range + @('--diff-filter=ACR', '--name-only', '--format=')
     )
 
     return @(
@@ -259,11 +264,17 @@ function Get-WorkspaceBackupItems {
     )
 
     $items = @()
+    $repos = @(Get-WorkspaceGitRepos -WorkspacePath $WorkspacePath)
+    $index = 0
 
-    foreach ($repo in @(Get-WorkspaceGitRepos -WorkspacePath $WorkspacePath)) {
+    foreach ($repo in $repos) {
+        $index++
+        Write-Progress -Activity 'Looking for unsaved work' -Status (Format-StepProgress -Index $index -Total $repos.Count -Text $repo.Name) -PercentComplete (100 * $index / $repos.Count)
         $item = Get-RepositoryBackupItem -RepoPath $repo.FullName -Name $repo.Name -SecondaryRemoteName $SecondaryRemoteName
         if ($item) { $items += $item }
     }
+
+    Write-Progress -Activity 'Looking for unsaved work' -Completed
 
     return $items
 }

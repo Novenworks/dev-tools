@@ -23,6 +23,35 @@ function Test-GhAuthenticated {
     }
 }
 
+function Get-GhUserName {
+    <#
+    .SYNOPSIS
+        Returns the signed-in GitHub user name, or '' when it cannot be read.
+    #>
+    if (-not (Test-CommandExists 'gh')) { return '' }
+
+    $name = "$(gh api user --jq .login 2>$null)".Trim()
+    if ($LASTEXITCODE -ne 0 -or $name -notmatch '^[A-Za-z0-9][A-Za-z0-9-]*$') { return '' }
+    return $name
+}
+
+function Invoke-GithubClone {
+    <#
+    .SYNOPSIS
+        Clones one repository quietly. The output is returned, so only failures are shown.
+    #>
+    param([Parameter(Mandatory = $true)][string]$NameWithOwner, [Parameter(Mandatory = $true)][string]$Target)
+
+    # Output is hidden, so a password question would look like a freeze.
+    $previousPrompt = $env:GIT_TERMINAL_PROMPT
+    $env:GIT_TERMINAL_PROMPT = '0'
+    try {
+        $output = & gh repo clone $NameWithOwner $Target 2>&1 | ForEach-Object { "$_" }
+        return [pscustomobject]@{ Success = ($LASTEXITCODE -eq 0); Output = (@($output) -join "`n") }
+    }
+    finally { $env:GIT_TERMINAL_PROMPT = $previousPrompt }
+}
+
 function Get-CloneFolderConflict {
     <#
     .SYNOPSIS

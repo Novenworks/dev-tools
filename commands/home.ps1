@@ -21,8 +21,8 @@ function Invoke-HomeDashboard {
                 Invoke-HomePrimaryFix -CheckId $selected.CheckId
             }
             'menu' {
-                . (Join-Path $DevToolsRoot 'commands\menu.ps1')
-                exit 0
+                $script:NextScreen = 'menu'
+                return
             }
             'doctor' {
                 . (Join-Path $DevToolsRoot 'commands\doctor.ps1')
@@ -36,16 +36,15 @@ function Invoke-HomeDashboard {
                 . (Join-Path $DevToolsRoot 'commands\settings.ps1')
             }
             'quick' {
-                . (Join-Path $DevToolsRoot 'commands\quick.ps1')
-                exit 0
+                $script:NextScreen = 'quick'
+                return
             }
             'recent' {
                 Invoke-RecentProjectsFlow
+                if ($script:NextScreen) { return }
                 Wait-ForKey -Message 'Press Enter to return to Home'
             }
-            'exit' {
-                exit 0
-            }
+            'exit' { return }
         }
     }
 }

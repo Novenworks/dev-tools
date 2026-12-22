@@ -18,47 +18,50 @@ $downloaded = 0
 $skipped = 0
 $issues = 0
 
+$repositories = @()
+
 foreach ($owner in $Config.githubOwners) {
     ShowInfo "Checking $owner on GitHub..."
 
-    try {
-        $repos = Get-GithubReposForOwner -Owner $owner
-    }
+    try { $repositories += @(Get-GithubReposForOwner -Owner $owner) }
     catch {
         ShowWarning $_.Exception.Message
         $issues++
-        continue
     }
+}
 
-    foreach ($nameWithOwner in $repos) {
-        $repoName = ($nameWithOwner -split '/')[1]
-        $target = Join-Path $Config.workspacePath $repoName
+$total = $repositories.Count
+if ($total -gt 0) { Write-Host '' }
 
-        if (Test-Path $target) {
-            $conflict = Get-CloneFolderConflict -Path $target -NameWithOwner $nameWithOwner
+for ($i = 0; $i -lt $total; $i++) {
+    $nameWithOwner = $repositories[$i]
+    $target = Join-Path $Config.workspacePath ($nameWithOwner -split '/')[1]
 
-            if ($conflict) {
-                ShowWarning $conflict
-                $issues++
-                continue
-            }
+    if (Test-Path -LiteralPath $target) {
+        $conflict = Get-CloneFolderConflict -Path $target -NameWithOwner $nameWithOwner
 
-            ShowInfo "Already local: $nameWithOwner"
-            $skipped++
+        if ($conflict) {
+            ShowWarning (Format-StepProgress -Index ($i + 1) -Total $total -Text $conflict)
+            $issues++
             continue
         }
 
-        ShowInfo "Downloading: $nameWithOwner"
-        $exitCode = Invoke-QuietCommand -FilePath 'gh' -ArgumentList @('repo', 'clone', $nameWithOwner, $target)
+        ShowInfo (Format-StepProgress -Index ($i + 1) -Total $total -Text "Already local: $nameWithOwner")
+        $skipped++
+        continue
+    }
 
-        if ($exitCode -eq 0) {
-            ShowSuccess "Downloaded: $nameWithOwner"
-            $downloaded++
-        }
-        else {
-            ShowWarning "Could not download: $nameWithOwner"
-            $issues++
-        }
+    ShowInfo (Format-StepProgress -Index ($i + 1) -Total $total -Text "Downloading: $nameWithOwner")
+    $result = Invoke-GithubClone -NameWithOwner $nameWithOwner -Target $target
+
+    if ($result.Success) {
+        ShowSuccess "Downloaded: $nameWithOwner"
+        $downloaded++
+    }
+    else {
+        ShowWarning "Could not download: $nameWithOwner"
+        foreach ($line in @(Get-GitErrorLines -Output $result.Output)) { ShowInfo $line }
+        $issues++
     }
 }
 

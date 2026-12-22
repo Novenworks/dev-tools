@@ -179,7 +179,7 @@ function Invoke-DevToolsGit {
     $ErrorActionPreference = 'Continue'
 
     try {
-        $raw = & git @allArgs 2>&1
+        $raw = Invoke-WithUtf8 { & git @allArgs 2>&1 }
         $exitCode = $LASTEXITCODE
         $text = (@($raw) | ForEach-Object { "$_" }) -join [Environment]::NewLine
     }
@@ -194,6 +194,24 @@ function Invoke-DevToolsGit {
     if ($null -eq $exitCode) { $exitCode = 0 }
 
     return New-GitResult -Command $display -ExitCode $exitCode -Output ($text.Trim()) -Invoked
+}
+
+function Invoke-DevToolsGitCommit {
+    <#
+    .SYNOPSIS
+        Commits what is staged, with exactly this message.
+    .DESCRIPTION
+        The message goes through a file. Windows PowerShell 5.1 does not protect
+        quotes in arguments, so Git would read parts of it as options or paths.
+    #>
+    param([Parameter(Mandatory = $true)][string]$RepoPath, [Parameter(Mandatory = $true)][string]$Message)
+
+    $file = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($file, $Message, (New-Object System.Text.UTF8Encoding($false)))
+        return Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @('commit', '-F', $file)
+    }
+    finally { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
 }
 
 function Get-SanitizedRemoteUrl {

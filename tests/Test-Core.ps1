@@ -17,7 +17,7 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $DevToolsRoot = $ProjectRoot
 $script:DevToolsRoot = $ProjectRoot
 
-foreach ($file in @('utils', 'copy', 'ui', 'config', 'git', 'repo-git', 'repo-state', 'github', 'backup-remotes', 'doctor', 'deploy-config', 'backup-setup', 'home', 'projects', 'recent', 'project-info', 'self')) {
+foreach ($file in @('utils', 'platform', 'copy', 'ui', 'config', 'local-data', 'git', 'repo-git', 'repo-state', 'github', 'backup-remotes', 'doctor', 'deploy-config', 'backup-setup', 'home', 'projects', 'recent', 'project-info', 'self')) {
     . (Join-Path $ProjectRoot "lib/$file.ps1")
 }
 
@@ -109,7 +109,7 @@ try {
         function Test-RequireGh { return $true }
         function Test-GhAuthenticated { return $true }
         function Get-GithubReposForOwner { param($Owner) if ($Owner -eq 'first') { @('first/site', 'first/local', 'first/notes') } else { @('second/site') } }
-        function Invoke-QuietCommand { throw 'Nothing should be downloaded in this test.' }
+        function Invoke-GithubClone { throw 'Nothing should be downloaded in this test.' }
         Push-Location
         try { . (Join-Path $ProjectRoot 'commands/clone.ps1') } finally { Pop-Location }
     } 6>&1 | Out-String
@@ -133,16 +133,16 @@ try {
     function Get-DevToolsRoot { return $install }
 
     $null = Invoke-CoreGit $upstream @('commit', '--quiet', '--allow-empty', '-m', 'two')
-    Assert-CoreEqual 0 (Invoke-DevToolsSelfUpdate 6>$null) 'Self update: a plain update succeeds'
+    Assert-CoreEqual 0 (Invoke-DevToolsSelfUpdate -Yes 6>$null) 'Self update: a plain update succeeds'
     Assert-CoreEqual (Invoke-CoreGit $upstream @('rev-parse', 'HEAD')) (Invoke-CoreGit $install @('rev-parse', 'HEAD')) 'Self update: the installation moved forward'
 
     $null = Invoke-CoreGit $upstream @('commit', '--quiet', '--allow-empty', '-m', 'three')
     $null = Invoke-CoreGit $install @('commit', '--quiet', '--allow-empty', '-m', 'local')
     $null = Invoke-CoreGit $install @('config', 'pull.rebase', 'false')
     $installHead = Invoke-CoreGit $install @('rev-parse', 'HEAD')
-    $updateScreen = Invoke-DevToolsSelfUpdate 6>&1 | Out-String
+    $updateScreen = Invoke-DevToolsSelfUpdate -Yes 6>&1 | Out-String
     Assert-CoreEqual $installHead (Invoke-CoreGit $install @('rev-parse', 'HEAD')) 'Self update: a diverged installation is not merged'
-    Assert-CoreTrue ($updateScreen -match 'update failed' -and $updateScreen -match 'fatal:') 'Self update: the reason for a failure is shown'
+    Assert-CoreTrue ($updateScreen -match 'cannot be updated safely') 'Self update: the reason is shown'
 
     # -----------------------------------------------------------------------
     # Home runs the system check once per screen

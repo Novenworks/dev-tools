@@ -1,0 +1,99 @@
+name: Release
+
+# Publishes a release when VERSION on main names a version that has no tag yet.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Is there a new version?
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compare VERSION with the tags
+        id: version
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION is not valid: $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "v$version already has a tag. Nothing to publish."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: Test on Windows
+    needs: check
+    if: needs.check.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run DevTools tests
+        shell: powershell
+        run: ./tests/Test-DevTools.ps1
+
+      - name: Build the package
+        shell: pwsh
+        run: ./tools/Build-Package.ps1
+
+      - name: Install and use the package
+        shell: powershell
+        run: ./tests/Test-CleanInstall.ps1 -Package (Get-Item dist\*.zip).FullName
+
+      # The file that was tested is the file that is published.
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Get the package
+        uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          # The notes are the section of this version in CHANGELOG.md.
+          awk -v heading="## v$VERSION" '$0 == heading {found=1; next} /^## / {if (found) exit} found' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no section for v$VERSION"; exit 1; }
+          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --title "DevTools v$VERSION" --notes-file notes.md

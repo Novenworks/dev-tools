@@ -52,6 +52,7 @@ if (-not (Test-RequireGit)) {
 $backupConfig = Get-BackupConfig -ConfigObject $Config
 $secondaryLabel = if ($backupConfig.Provider) { Get-BackupProviderDisplayName -Provider $backupConfig.Provider } else { 'Backup' }
 
+ShowInfo 'Looking for unsaved work...'
 $backupItems = @(Get-WorkspaceBackupItems -WorkspacePath $Config.workspacePath -SecondaryRemoteName $backupConfig.RemoteName)
 $changedRepos = @($backupItems | Where-Object { -not $_.BlockReason })
 $blockedRepos = @($backupItems | Where-Object { $_.BlockReason })
@@ -125,8 +126,11 @@ $primaryTotal = 0
 $secondaryOk = 0
 $secondaryTotal = 0
 
+$backupIndex = 0
+
 foreach ($repo in $changedRepos) {
-    ShowInfo "Saving $($repo.Name)..."
+    $backupIndex++
+    ShowInfo (Format-StepProgress -Index $backupIndex -Total $changedRepos.Count -Text "Saving $($repo.Name)...")
 
     # The approval covers the files shown above, so look again before staging.
     $current = Get-RepositoryBackupItem -RepoPath $repo.Path -Name $repo.Name -SecondaryRemoteName $backupConfig.RemoteName
@@ -149,7 +153,7 @@ foreach ($repo in $changedRepos) {
         continue
     }
 
-    Push-Location $repo.Path
+    Push-Location -LiteralPath $repo.Path
     try {
         # Counted before any step can fail, so a failure is never reported as 0/0.
         if ($repo.NeedsPrimary) { $primaryTotal++ }
@@ -164,11 +168,10 @@ foreach ($repo in $changedRepos) {
                 continue
             }
 
-            $commitOutput = (git commit -m $message 2>&1 | ForEach-Object { "$_" }) -join "`n"
-            $commitExit = $LASTEXITCODE
-            if ($commitExit -ne 0) {
+            $commit = Invoke-DevToolsGitCommit -RepoPath $repo.Path -Message $message
+            if (-not $commit.Success) {
                 ShowWarning "Could not save $($repo.Name)"
-                Show-BackupError -Output $commitOutput
+                Show-BackupError -Output $commit.Output
                 $rows += [pscustomobject]@{ Name = $repo.Name; HasPrimary = $true; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
                 continue
             }
