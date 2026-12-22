@@ -58,6 +58,7 @@ $script:DevToolsRoot = $ProjectRoot
 . (Join-Path $ProjectRoot 'lib\ui.ps1')
 . (Join-Path $ProjectRoot 'lib\config.ps1')
 . (Join-Path $ProjectRoot 'lib\git.ps1')
+. (Join-Path $ProjectRoot 'lib\repo-git.ps1')
 . (Join-Path $ProjectRoot 'lib\deploy-config.ps1')
 . (Join-Path $ProjectRoot 'lib\backup-remotes.ps1')
 . (Join-Path $ProjectRoot 'lib\backup-plan.ps1')
@@ -219,7 +220,7 @@ $laterItem = [pscustomobject]@{ Files = @([pscustomobject]@{ Path = 'a.txt' }, [
 Assert-BackupEqual 'b.txt' ((Get-UnreviewedBackupFiles -Approved $approvedItem -Current $laterItem) -join ',') 'Review: a file that appears after approval is caught'
 Assert-BackupEqual 0 @(Get-UnreviewedBackupFiles -Approved $approvedItem -Current $approvedItem).Count 'Review: an unchanged list passes'
 
-$errorLines = @(Get-BackupErrorLines -Output "Enumerating objects`nfatal: unable to access 'https://user:PLACEHOLDER@example.com/a.git/': 403")
+$errorLines = @(Get-GitErrorLines -Output "Enumerating objects`nfatal: unable to access 'https://user:PLACEHOLDER@example.com/a.git/': 403")
 Assert-BackupEqual "fatal: unable to access 'https://example.com/a.git/': 403" ($errorLines -join '|') 'Errors: the useful line is kept and credentials are removed'
 
 # ---------------------------------------------------------------------------

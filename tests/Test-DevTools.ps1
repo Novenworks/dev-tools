@@ -485,6 +485,24 @@ else {
     Write-TestFailure 'Backup tests missing: tests/Test-Backup.ps1'
 }
 
+# Config recovery, clone, self-update, Home, and remote URL display.
+$coreTestScript = Join-Path $ProjectRoot 'tests\Test-Core.ps1'
+
+if (Test-Path -LiteralPath $coreTestScript) {
+    Write-Host ''
+    & $childRunner -NoProfile -ExecutionPolicy Bypass -File $coreTestScript
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-TestPass 'Core tests passed'
+    }
+    else {
+        Write-TestFailure "Core tests failed (exit code $LASTEXITCODE)"
+    }
+}
+else {
+    Write-TestFailure 'Core tests missing: tests/Test-Core.ps1'
+}
+
 # Optional development tools (does not affect pass/fail)
 . (Join-Path $ProjectRoot 'lib\utils.ps1')
 . (Join-Path $ProjectRoot 'lib\test.ps1')

@@ -553,7 +553,7 @@ function Get-DevToolsSelfGitDetails {
 
     $remoteResult = Invoke-DevToolsGitCommand -Root $Root -GitArgs @('remote', 'get-url', 'origin')
     if ($remoteResult.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($remoteResult.Output)) {
-        $remote = $remoteResult.Output
+        $remote = Get-SanitizedRemoteUrl -Url $remoteResult.Output
     }
 
     $branchResult = Invoke-DevToolsGitCommand -Root $Root -GitArgs @('branch', '--show-current')

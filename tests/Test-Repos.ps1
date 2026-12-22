@@ -540,6 +540,7 @@ try {
     # Credentials must never reach a report.
     Assert-Equal 'https://github.com/acme/site.git' (Get-SanitizedRemoteUrl -Url 'https://user:ghp_secrettokenvalue@github.com/acme/site.git') 'Remote URL credentials are stripped'
     Assert-Equal 'https://github.com/acme/site.git' (Get-SanitizedRemoteUrl -Url 'https://ghp_secrettokenvalue@github.com/acme/site.git') 'Remote URL tokens are stripped'
+    Assert-Equal 'https://github.com/acme/site.git' (Get-SanitizedRemoteUrl -Url 'https://user:se@cret@github.com/acme/site.git') 'A password containing @ is stripped completely'
     Assert-Equal 'git@github.com:acme/site.git' (Get-SanitizedRemoteUrl -Url 'git@github.com:acme/site.git') 'SSH remotes are left intact'
 
     $secretFacts = New-RepositoryFacts -Name 'secret' -Path 'C:\secret'

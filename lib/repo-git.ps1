@@ -123,12 +123,26 @@ function Get-SanitizedRemoteUrl {
     $clean = $Url.Trim()
 
     # https://user:token@host/... and https://token@host/...
-    $clean = [regex]::Replace($clean, '(?i)^(https?://)([^/@]+)@', '$1')
+    $clean = [regex]::Replace($clean, '(?i)^(https?://)([^/]+)@', '$1')
 
     # ssh://user:password@host/...
-    $clean = [regex]::Replace($clean, '(?i)^(ssh://)([^/@]*:[^/@]*)@', '$1')
+    $clean = [regex]::Replace($clean, '(?i)^(ssh://)([^/]*:[^/]*)@', '$1')
 
     return $clean
+}
+
+function Get-GitErrorLines {
+    <#
+    .SYNOPSIS
+        Picks the useful lines from failed Git output, without credentials. Pure function.
+    #>
+    param([AllowEmptyString()][AllowNull()][string]$Output = '')
+
+    $lines = @($Output -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $important = @($lines | Where-Object { $_ -match '^(fatal:|error:|remote:|!)' })
+    if ($important.Count -gt 0) { $lines = $important }
+
+    return @($lines | Select-Object -First 3 | ForEach-Object { $_ -replace '://[^/\s]+@', '://' })
 }
 
 function Get-RepositoryOperationState {

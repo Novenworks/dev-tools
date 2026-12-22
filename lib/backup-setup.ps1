@@ -194,7 +194,7 @@ function Invoke-BackupSetupCommand {
         Write-Host $repo.Name -ForegroundColor Cyan
 
         if ($existingUrl) {
-            ShowInfo "Current '$remoteName' remote: $existingUrl"
+            ShowInfo "Current '$remoteName' remote: $(Get-SanitizedRemoteUrl -Url $existingUrl)"
             ShowInfo "Expected repository: $url"
             $proceed = Read-YesNo -Prompt 'Replace it with the expected URL?' -Default $false
         }
@@ -249,7 +249,7 @@ function Invoke-BackupStatusCommand {
     ShowSection -Label 'Repositories'
     foreach ($row in $summary) {
         $state = if ($row.HasBackup) { 'ready' } else { 'attention' }
-        $detail = if ($row.HasBackup) { $row.BackupUrl } else { 'No backup remote' }
+        $detail = if ($row.HasBackup) { Get-SanitizedRemoteUrl -Url $row.BackupUrl } else { 'No backup remote' }
         ShowStatusLine -Label $row.Name -State $state -Detail $detail
     }
 
