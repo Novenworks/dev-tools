@@ -92,17 +92,17 @@ function Invoke-GitPushToRemote {
     )
 
     if ([string]::IsNullOrWhiteSpace($Branch)) {
-        return [pscustomobject]@{ Success = $false; ExitCode = -1; Reason = 'detached-head' }
+        return [pscustomobject]@{ Success = $false; ExitCode = -1; Reason = 'detached-head'; Output = $null }
     }
 
     Push-Location $RepoPath
     try {
-        $output = git push -u $RemoteName $Branch 2>&1 | Out-String
+        $output = (git push -u $RemoteName $Branch 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $exitCode = $LASTEXITCODE
         return [pscustomobject]@{ Success = ($exitCode -eq 0); ExitCode = $exitCode; Reason = $null; Output = $output }
     }
     catch {
-        return [pscustomobject]@{ Success = $false; ExitCode = -1; Reason = $_.Exception.Message; Output = $null }
+        return [pscustomobject]@{ Success = $false; ExitCode = -1; Reason = $_.Exception.Message; Output = $_.Exception.Message }
     }
     finally {
         Pop-Location
@@ -129,10 +129,10 @@ function Invoke-GitBackupPush {
 
     Push-Location $RepoPath
     try {
-        $null = git push $RemoteName --all 2>&1 | Out-String
+        $branchesOutput = (git push $RemoteName --all 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $branchesExit = $LASTEXITCODE
 
-        $null = git push $RemoteName --tags 2>&1 | Out-String
+        $tagsOutput = (git push $RemoteName --tags 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $tagsExit = $LASTEXITCODE
 
         $success = ($branchesExit -eq 0) -and ($tagsExit -eq 0)
@@ -140,10 +140,11 @@ function Invoke-GitBackupPush {
             Success    = $success
             BranchesOk = ($branchesExit -eq 0)
             TagsOk     = ($tagsExit -eq 0)
+            Output     = $(if ($branchesExit -ne 0) { $branchesOutput } else { $tagsOutput })
         }
     }
     catch {
-        return [pscustomobject]@{ Success = $false; BranchesOk = $false; TagsOk = $false }
+        return [pscustomobject]@{ Success = $false; BranchesOk = $false; TagsOk = $false; Output = $_.Exception.Message }
     }
     finally {
         Pop-Location

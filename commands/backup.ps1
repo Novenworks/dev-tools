@@ -131,23 +131,27 @@ foreach ($repo in $changedRepos) {
 
     Push-Location $repo.Path
     try {
-        $null = git add . 2>&1 | Out-String
+        # Counted before any step can fail, so a failure is never reported as 0/0.
+        $primaryTotal++
+
+        $addOutput = (git add . 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $addExit = $LASTEXITCODE
         if ($addExit -ne 0) {
             ShowWarning "Could not prepare $($repo.Name)"
+            Show-BackupError -Output $addOutput
             $rows += [pscustomobject]@{ Name = $repo.Name; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
             continue
         }
 
-        $null = git commit -m $message 2>&1 | Out-String
+        $commitOutput = (git commit -m $message 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $commitExit = $LASTEXITCODE
         if ($commitExit -ne 0) {
             ShowWarning "Could not save $($repo.Name)"
+            Show-BackupError -Output $commitOutput
             $rows += [pscustomobject]@{ Name = $repo.Name; PrimaryOk = $false; HasSecondary = $false; SecondaryOk = $false }
             continue
         }
 
-        $primaryTotal++
         $primaryResult = Invoke-GitPushToRemote -RepoPath $repo.Path -RemoteName 'origin' -Branch $repo.Branch
         $primaryRowOk = $primaryResult.Success
 
@@ -169,6 +173,10 @@ foreach ($repo in $changedRepos) {
             if ($secondaryRowOk) {
                 $secondaryOk++
             }
+            else {
+                ShowWarning "Could not upload $($repo.Name) to $secondaryLabel"
+                Show-BackupError -Output $secondaryResult.Output
+            }
         }
 
         if ($primaryRowOk) {
@@ -176,6 +184,7 @@ foreach ($repo in $changedRepos) {
         }
         else {
             ShowWarning "Could not upload $($repo.Name) to GitHub"
+            Show-BackupError -Output $primaryResult.Output
         }
 
         $rows += [pscustomobject]@{

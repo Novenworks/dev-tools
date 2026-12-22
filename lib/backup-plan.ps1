@@ -164,6 +164,28 @@ function Show-BackupFileList {
     }
 }
 
+function Get-BackupErrorLines {
+    <#
+    .SYNOPSIS
+        Picks the useful lines from failed Git output, without credentials. Pure function.
+    #>
+    param([AllowEmptyString()][AllowNull()][string]$Output = '')
+
+    $lines = @($Output -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $important = @($lines | Where-Object { $_ -match '^(fatal:|error:|remote:|!)' })
+    if ($important.Count -gt 0) { $lines = $important }
+
+    return @($lines | Select-Object -First 3 | ForEach-Object { $_ -replace '://[^/@\s]+@', '://' })
+}
+
+function Show-BackupError {
+    param([AllowEmptyString()][AllowNull()][string]$Output = '')
+
+    foreach ($line in @(Get-BackupErrorLines -Output $Output)) {
+        ShowInfo "  $line"
+    }
+}
+
 function Get-WorkspaceBackupItems {
     param([Parameter(Mandatory = $true)][string]$WorkspacePath)
 

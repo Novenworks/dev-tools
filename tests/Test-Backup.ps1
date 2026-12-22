@@ -219,6 +219,9 @@ $laterItem = [pscustomobject]@{ Files = @([pscustomobject]@{ Path = 'a.txt' }, [
 Assert-BackupEqual 'b.txt' ((Get-UnreviewedBackupFiles -Approved $approvedItem -Current $laterItem) -join ',') 'Review: a file that appears after approval is caught'
 Assert-BackupEqual 0 @(Get-UnreviewedBackupFiles -Approved $approvedItem -Current $approvedItem).Count 'Review: an unchanged list passes'
 
+$errorLines = @(Get-BackupErrorLines -Output "Enumerating objects`nfatal: unable to access 'https://user:PLACEHOLDER@example.com/a.git/': 403")
+Assert-BackupEqual "fatal: unable to access 'https://example.com/a.git/': 403" ($errorLines -join '|') 'Errors: the useful line is kept and credentials are removed'
+
 # ---------------------------------------------------------------------------
 # dev backup, end to end: the real command against throwaway repositories
 # ---------------------------------------------------------------------------
@@ -326,6 +329,18 @@ try {
     Assert-BackupTrue ($secretOutput -match 'new\s+my notes\.txt') 'Backup: files are listed before the prompt'
     Assert-BackupTrue ((Invoke-FlowGit (Join-Path $flowRoot 'shared.git') @('ls-tree', '--name-only', 'main')) -match '\.env\.example') 'Backup: .env.example is allowed'
     Assert-BackupTrue ((Invoke-FlowGit (Join-Path $flowRoot 'ignored.git') @('ls-tree', '--name-only', 'main')) -match '\.gitignore') 'Backup: an ignored .env does not block the repository'
+
+    # A commit that fails must be counted as a failure, with the reason shown.
+    $hooked = New-FlowRepo 'failing' 'hooked'
+    $hookPath = Join-Path $hooked '.git/hooks/pre-commit'
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $hookPath) | Out-Null
+    [System.IO.File]::WriteAllText($hookPath, "#!/bin/sh`necho 'error: hook says no' >&2`nexit 1`n")
+    if (Get-Command chmod -ErrorAction SilentlyContinue) { chmod +x $hookPath }
+    Set-Content -LiteralPath (Join-Path $hooked 'file.txt') -Value 'two'
+
+    $failingOutput = Invoke-BackupFlow 'failing'
+    Assert-BackupTrue ($failingOutput -match 'Primary: 0/1' -and $failingOutput -notmatch 'Backup complete') 'Backup: a failed commit is not reported as complete'
+    Assert-BackupTrue ($failingOutput -match 'hook says no') 'Backup: the reason for a failed commit is shown'
 }
 finally {
     Remove-Item -LiteralPath $flowRoot -Recurse -Force -ErrorAction SilentlyContinue
