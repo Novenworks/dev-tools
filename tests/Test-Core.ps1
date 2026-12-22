@@ -160,6 +160,79 @@ try {
     Assert-CoreEqual 1 $script:statusCalls 'Home: the system check runs once per screen'
     Assert-CoreEqual 'fix-primary' @($homeScreen.Actions)[0].Action 'Home: the fix for the failing check is still offered'
     ${function:Get-DevToolsSystemStatus} = $realSystemStatus
+
+    # -----------------------------------------------------------------------
+    # A damaged config.json can be repaired from inside DevTools
+    # -----------------------------------------------------------------------
+
+    $toolRoot = Join-Path $testRoot 'tool'
+    New-Item -ItemType Directory -Path $toolRoot | Out-Null
+    foreach ($item in @('lib', 'commands', 'dev-core.ps1', 'config.example.json', 'VERSION')) {
+        Copy-Item -LiteralPath (Join-Path $ProjectRoot $item) -Destination $toolRoot -Recurse
+    }
+
+    $toolConfig = Join-Path $toolRoot 'config.json'
+    $runner = (Get-Process -Id $PID).Path
+
+    function Invoke-ToolCommand {
+        # Windows PowerShell wraps lines from a child's error stream, so do not stop on them.
+        param([string[]]$Arguments, [string]$Answers = '')
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            $output = $Answers | & $runner -NoProfile -ExecutionPolicy Bypass -File (Join-Path $toolRoot 'dev-core.ps1') @Arguments 2>&1 | Out-String
+            return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
+        }
+        finally { $ErrorActionPreference = $previousPreference }
+    }
+
+    foreach ($case in @(@{ Label = 'broken JSON'; Text = '{ "workspacePath": "C:\Projects", ' }, @{ Label = 'an empty file'; Text = '' })) {
+        Set-Content -LiteralPath $toolConfig -Value $case.Text -Encoding ASCII
+        $blocked = Invoke-ToolCommand @('status')
+        Assert-CoreTrue ($blocked.ExitCode -eq 1 -and $blocked.Output -match 'Run: dev configure') "Config: with $($case.Label), other commands point to configure"
+        $help = Invoke-ToolCommand @('help')
+        Assert-CoreTrue ($help.Output -match 'Typical workflow') "Config: with $($case.Label), help still works"
+        $version = Invoke-ToolCommand @('self', 'version')
+        Assert-CoreTrue ($version.Output -match 'v\d+\.\d+') "Config: with $($case.Label), self still works"
+    }
+
+    # The rest runs in this process, against the copied installation.
+    $DevToolsRoot = $toolRoot
+    $script:DevToolsRoot = $toolRoot
+    $newWorkspace = Join-Path $testRoot 'new-workspace'
+
+    function Invoke-TestWizard {
+        & {
+            function Read-WizardSetting { param($Label, $Explanation, $CurrentValue, $Hint) if ($Label -eq 'Workspace') { $newWorkspace } elseif ($Label -eq 'GitHub Owners') { 'acme' } else { $CurrentValue } }
+            function Read-EditorSetting { param($CurrentEditor) return $CurrentEditor }
+            function ShowSavePrompt { return $true }
+            function Wait-ForKey { param($Message) }
+            $source = Get-Content -LiteralPath (Join-Path $toolRoot 'commands/configure.ps1') -Raw
+            # Keep the stub above instead of the prompt the script defines.
+            $source = $source.Replace('function Read-WizardSetting {', 'function Read-WizardSettingOriginal {')
+            . ([scriptblock]::Create($source))
+        } 6>&1 | Out-String
+    }
+
+    Set-Content -LiteralPath $toolConfig -Value '{ "workspacePath": "C:\Projects", ' -Encoding ASCII
+    $script:Config = Get-DevToolsRecoveryConfig
+    $Config = $script:Config
+    $wizardScreen = Invoke-TestWizard
+    Assert-CoreEqual $newWorkspace (Get-DevToolsConfig).workspacePath 'Config: configure repairs a damaged file'
+    Assert-CoreEqual 1 @(Get-ChildItem -LiteralPath $toolRoot -Filter 'config.damaged-*.json').Count 'Config: the damaged file is kept'
+    Assert-CoreTrue ($wizardScreen -match 'config\.damaged-') 'Config: the user is told where the old file is'
+    Assert-CoreTrue (-not (Test-Path -LiteralPath "$toolConfig.tmp")) 'Config: no temporary file is left behind'
+
+    $null = Update-DevToolsConfig -Updates @{ syncConcurrency = 3; deployments = @{ vercelTeam = 'acme-team' } }
+    $Config = Get-DevToolsConfig
+    $null = Invoke-TestWizard
+    $kept = Get-DevToolsConfig
+    Assert-CoreTrue ($kept.syncConcurrency -eq 3 -and $kept.deployments.vercelTeam -eq 'acme-team') 'Config: configure keeps settings it does not ask about'
+    Assert-CoreEqual 1 @(Get-ChildItem -LiteralPath $toolRoot -Filter 'config.damaged-*.json').Count 'Config: a healthy file is not copied'
+
+    Set-Content -LiteralPath $toolConfig -Value '{ "workspacePath": "D:\\Work", "githubOwners": [], "syncConcurrency": 2 }' -Encoding ASCII
+    $partial = Get-DevToolsRecoveryConfig
+    Assert-CoreTrue ($partial.workspacePath -eq 'D:\Work' -and $partial.syncConcurrency -eq 2 -and @($partial.githubOwners).Count -gt 0) 'Config: readable values survive when others are missing'
 }
 catch {
     Write-Host "FAIL: Unhandled test error: $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red
