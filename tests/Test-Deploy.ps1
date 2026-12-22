@@ -767,6 +767,22 @@ foreach ($case in @(
 }
 
 # ---------------------------------------------------------------------------
+# A mistyped mapping needs review, not a new project
+# ---------------------------------------------------------------------------
+
+Reset-MockServices
+Add-MockRepository -Name 'Mapped-Demo'
+$script:MockVercelProjects = @(New-MockVercelProject -Id 'prj_real' -Name 'real-name' -Org 'Novenworks' -Repo 'Unrelated')
+$typoConfig = New-MockTestConfig
+$typoConfig.deployments.projectMappings = @{ 'Mapped-Demo' = 'reel-name' }
+$typoDeployment = Get-DeploymentConfig -ConfigObject $typoConfig
+$typoAudit = Invoke-DeploymentAudit -ConfigObject $typoConfig -DeploymentConfig $typoDeployment -Quiet
+Assert-DeployEqual 'MAPPING_NOT_FOUND' @($typoAudit.Candidates)[0].Status 'Mapping: a mapping to a missing project is reported'
+Assert-DeployTrue (@($typoAudit.Candidates)[0].Detail -match 'reel-name') 'Mapping: the mistyped name is shown'
+$null = Invoke-DeploymentSyncCommand -ConfigObject $typoConfig 6>$null
+Assert-DeployEqual 0 (Get-MockMutatingCallCount) 'Mapping: sync creates nothing for a mistyped mapping'
+
+# ---------------------------------------------------------------------------
 # A failed deployment lookup is not the same as "never deployed"
 # ---------------------------------------------------------------------------
 

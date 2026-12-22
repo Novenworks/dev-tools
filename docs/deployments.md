@@ -191,6 +191,7 @@ Definitive Git-integration matches are resolved first across the whole portfolio
 | `NOT_DEPLOYABLE` | No deployable web application detected. |
 | `SKIPPED` | Skipped by the eligibility rules. |
 | `AMBIGUOUS_MATCH` | More than one Vercel project could belong to this repository. |
+| `MAPPING_NOT_FOUND` | A `projectMappings` entry names a Vercel project that does not exist. Usually a typo. Nothing is created. |
 | `AUTH_REQUIRED` | Vercel authentication is needed before this can be checked. |
 | `UNKNOWN` | DevTools could not determine the state, for example because a Vercel lookup failed. Nothing is deployed. |
 

@@ -34,6 +34,7 @@ function Get-DeploymentConnectionLabel {
     switch ([string]$Candidate.Status) {
         'MISSING_VERCEL_PROJECT' { return 'Missing' }
         'AMBIGUOUS_MATCH' { return 'Ambiguous' }
+        'MAPPING_NOT_FOUND' { return 'Mapping not found' }
         'NOT_DEPLOYABLE' { return 'Not deployable' }
         'SKIPPED' { return 'Skipped' }
         'AUTH_REQUIRED' { return 'Sign-in needed' }

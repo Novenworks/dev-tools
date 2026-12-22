@@ -20,6 +20,7 @@ function Get-DeploymentStatusCatalog {
         'NOT_DEPLOYABLE'             = @{ Label = 'Not deployable';           Summary = 'No deployable web application was detected.' }
         'SKIPPED'                    = @{ Label = 'Skipped';                  Summary = 'Skipped by the deployment eligibility rules.' }
         'AMBIGUOUS_MATCH'            = @{ Label = 'Ambiguous match';          Summary = 'More than one Vercel project could belong to this repository.' }
+        'MAPPING_NOT_FOUND'          = @{ Label = 'Mapping not found';        Summary = 'The Vercel project named in your configuration does not exist.' }
         'AUTH_REQUIRED'              = @{ Label = 'Sign-in required';         Summary = 'Vercel authentication is required before this can be checked.' }
         'UNKNOWN'                    = @{ Label = 'Unknown';                  Summary = 'DevTools could not determine the deployment state.' }
         'CREATED'                    = @{ Label = 'Created';                  Summary = 'Vercel project created and connected to GitHub.' }
@@ -150,10 +151,10 @@ function Find-VercelProjectMatch {
 
             if ($mapped.Count -eq 0) {
                 return [pscustomobject]@{
-                    Method     = 'None'
+                    Method     = 'MappingNotFound'
                     Project    = $null
                     Candidates = @()
-                    Reason     = "Configured Vercel project '$target' was not found."
+                    Reason     = "Your configuration maps this repository to Vercel project '$target', which was not found. Check the spelling in projectMappings."
                 }
             }
 
@@ -304,6 +305,10 @@ function Get-DeploymentStatus {
         return [pscustomobject]@{ Status = 'AMBIGUOUS_MATCH'; Detail = $Match.Reason }
     }
 
+    if ($Match.Method -eq 'MappingNotFound') {
+        return [pscustomobject]@{ Status = 'MAPPING_NOT_FOUND'; Detail = $Match.Reason }
+    }
+
     if ($Match.Method -eq 'None' -or $null -eq $Match.Project) {
         return [pscustomobject]@{ Status = 'MISSING_VERCEL_PROJECT'; Detail = $Match.Reason }
     }
@@ -428,6 +433,7 @@ function Get-DeploymentActionForCandidate {
         'NO_PRODUCTION_DEPLOYMENT' { return 'TriggerDeployment' }
         'DEPLOYMENT_FAILED' { return 'Review' }
         'AMBIGUOUS_MATCH' { return 'Review' }
+        'MAPPING_NOT_FOUND' { return 'Review' }
         'GIT_NOT_CONNECTED' { return 'Review' }
         'LINKED_TO_OTHER_REPOSITORY' { return 'Review' }
         'PRODUCTION_BRANCH_MISMATCH' { return 'Review' }
