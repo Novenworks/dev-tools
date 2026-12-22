@@ -195,6 +195,7 @@ $libFiles = @(
     'lib/deploy-model.ps1'
     'lib/deploy-report.ps1'
     'lib/backup-remotes.ps1'
+    'lib/backup-plan.ps1'
     'lib/backup-setup.ps1'
 )
 

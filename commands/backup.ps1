@@ -49,7 +49,25 @@ if (-not (Test-RequireGit)) {
     exit 1
 }
 
-$changedRepos = @(Get-ChangedWorkspaceRepos -WorkspacePath $Config.workspacePath)
+$backupItems = @(Get-WorkspaceBackupItems -WorkspacePath $Config.workspacePath)
+$changedRepos = @($backupItems | Where-Object { -not $_.BlockReason })
+$blockedRepos = @($backupItems | Where-Object { $_.BlockReason })
+
+if ($blockedRepos.Count -gt 0) {
+    ShowSection -Label 'Skipped - needs your attention'
+    foreach ($repo in $blockedRepos) {
+        Write-Host "  $($repo.Name)" -ForegroundColor Yellow
+        ShowInfo "  $($repo.BlockReason)"
+    }
+
+    Write-Host ''
+}
+
+if ($changedRepos.Count -eq 0 -and $blockedRepos.Count -gt 0) {
+    ShowWarning 'Nothing was backed up. Fix the repositories above, then run dev backup again.'
+    Wait-ForKey
+    exit 0
+}
 
 if ($changedRepos.Count -eq 0) {
     ShowSuccess 'Everything looks good. No backup needed right now.'
@@ -91,7 +109,7 @@ $secondaryTotal = 0
 foreach ($repo in $changedRepos) {
     ShowInfo "Saving $($repo.Name)..."
 
-    Push-Location $repo.FullName
+    Push-Location $repo.Path
     try {
         $null = git add . 2>&1 | Out-String
         $addExit = $LASTEXITCODE
@@ -109,17 +127,15 @@ foreach ($repo in $changedRepos) {
             continue
         }
 
-        $branch = Get-RepoBranch -RepoPath $repo.FullName
-
         $primaryTotal++
-        $primaryResult = Invoke-GitPushToRemote -RepoPath $repo.FullName -RemoteName 'origin' -Branch $branch
+        $primaryResult = Invoke-GitPushToRemote -RepoPath $repo.Path -RemoteName 'origin' -Branch $repo.Branch
         $primaryRowOk = $primaryResult.Success
 
         if ($primaryRowOk) {
             $primaryOk++
         }
 
-        $hasSecondary = Test-GitRemoteExists -RepoPath $repo.FullName -RemoteName $backupConfig.RemoteName
+        $hasSecondary = Test-GitRemoteExists -RepoPath $repo.Path -RemoteName $backupConfig.RemoteName
         $secondaryRowOk = $false
 
         if ($hasSecondary) {
@@ -127,7 +143,7 @@ foreach ($repo in $changedRepos) {
             # Attempted independently of the primary result: the local commit
             # already exists, so a failed GitHub push should not cost the user
             # their secondary copy too.
-            $secondaryResult = Invoke-GitBackupPush -RepoPath $repo.FullName -RemoteName $backupConfig.RemoteName
+            $secondaryResult = Invoke-GitBackupPush -RepoPath $repo.Path -RemoteName $backupConfig.RemoteName
             $secondaryRowOk = $secondaryResult.Success
 
             if ($secondaryRowOk) {
@@ -178,7 +194,11 @@ if ($secondaryTotal -gt 0) {
     ShowInfo "Secondary: $secondaryOk/$secondaryTotal"
 }
 
-if ($primaryOk -eq $primaryTotal -and $secondaryOk -eq $secondaryTotal) {
+if ($blockedRepos.Count -gt 0) {
+    ShowInfo "Skipped: $($blockedRepos.Count)"
+}
+
+if ($blockedRepos.Count -eq 0 -and $primaryOk -eq $primaryTotal -and $secondaryOk -eq $secondaryTotal) {
     ShowSuccess 'Backup complete.'
 }
 else {

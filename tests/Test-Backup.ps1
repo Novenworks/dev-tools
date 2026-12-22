@@ -197,6 +197,97 @@ finally {
 }
 
 # ---------------------------------------------------------------------------
+# dev backup, end to end: the real command against throwaway repositories
+# ---------------------------------------------------------------------------
+
+$flowRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("devtools-backup-flow-$([guid]::NewGuid())")
+$flowRunner = (Get-Process -Id $PID).Path
+$flowHarness = Join-Path $flowRoot 'run-backup.ps1'
+
+function Invoke-FlowGit {
+    param([string]$Path, [string[]]$GitArgs)
+    # Expected failures (a conflicting merge, for example) must not stop the tests.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { return (& git -C $Path @GitArgs 2>&1 | Out-String).Trim() }
+    finally { $ErrorActionPreference = $previousPreference }
+}
+
+function New-FlowRepo {
+    # A committed repository whose 'main' is already pushed to a local bare remote.
+    param([string]$Workspace, [string]$Name)
+
+    $path = Join-Path (Join-Path $flowRoot $Workspace) $Name
+    $bare = Join-Path $flowRoot "$Name.git"
+    New-Item -ItemType Directory -Force -Path $path | Out-Null
+    git init --quiet --bare $bare | Out-Null
+    git init --quiet -b main $path | Out-Null
+    $null = Invoke-FlowGit $path @('config', 'user.email', 'devtools-test@example.com')
+    $null = Invoke-FlowGit $path @('config', 'user.name', 'DevTools Test')
+    Set-Content -LiteralPath (Join-Path $path 'file.txt') -Value 'one'
+    $null = Invoke-FlowGit $path @('add', '.')
+    $null = Invoke-FlowGit $path @('commit', '--quiet', '-m', 'initial')
+    $null = Invoke-FlowGit $path @('remote', 'add', 'origin', $bare)
+    $null = Invoke-FlowGit $path @('push', '--quiet', '-u', 'origin', 'main')
+    return $path
+}
+
+function Invoke-BackupFlow {
+    # Runs commands/backup.ps1 in a child process, answering the prompt with Y.
+    param([string]$Workspace)
+
+    return (& $flowRunner -NoProfile -ExecutionPolicy Bypass -File $flowHarness $ProjectRoot (Join-Path $flowRoot $Workspace) 2>&1 | Out-String)
+}
+
+New-Item -ItemType Directory -Force -Path $flowRoot | Out-Null
+
+Set-Content -LiteralPath $flowHarness -Encoding ASCII -Value @'
+$DevToolsRoot = $args[0]
+$script:DevToolsRoot = $DevToolsRoot
+$script:DevToolsCommandArgs = @()
+foreach ($file in @('utils', 'ui', 'config', 'git', 'repo-git', 'repo-state', 'deploy-config', 'backup-remotes', 'backup-plan', 'backup-setup')) {
+    . (Join-Path $DevToolsRoot "lib\$file.ps1")
+}
+$Config = [pscustomobject]@{ workspacePath = $args[1]; githubOwners = @('test'); autoBackupMessage = 'Auto backup' }
+function Read-Host { param($Prompt) if ($Prompt) { 'Y' } }
+. (Join-Path $DevToolsRoot 'commands\backup.ps1')
+'@
+
+try {
+    # A repository that is mid-merge must never be committed or pushed.
+    $conflicted = New-FlowRepo 'unsafe' 'conflicted'
+    $null = Invoke-FlowGit $conflicted @('checkout', '--quiet', '-b', 'side')
+    Set-Content -LiteralPath (Join-Path $conflicted 'file.txt') -Value 'side'
+    $null = Invoke-FlowGit $conflicted @('commit', '--quiet', '-am', 'side')
+    $null = Invoke-FlowGit $conflicted @('checkout', '--quiet', 'main')
+    Set-Content -LiteralPath (Join-Path $conflicted 'file.txt') -Value 'main'
+    $null = Invoke-FlowGit $conflicted @('commit', '--quiet', '-am', 'main')
+    $null = Invoke-FlowGit $conflicted @('push', '--quiet', 'origin', 'main')
+    $null = Invoke-FlowGit $conflicted @('merge', 'side')
+    $conflictedHead = Invoke-FlowGit $conflicted @('rev-parse', 'HEAD')
+
+    $detached = New-FlowRepo 'unsafe' 'detached'
+    $null = Invoke-FlowGit $detached @('checkout', '--quiet', '--detach')
+    Set-Content -LiteralPath (Join-Path $detached 'file.txt') -Value 'two'
+    $detachedHead = Invoke-FlowGit $detached @('rev-parse', 'HEAD')
+
+    $normal = New-FlowRepo 'unsafe' 'normal'
+    Set-Content -LiteralPath (Join-Path $normal 'file.txt') -Value 'two'
+
+    $unsafeOutput = Invoke-BackupFlow 'unsafe'
+    Assert-BackupEqual $conflictedHead (Invoke-FlowGit $conflicted @('rev-parse', 'HEAD')) 'Backup: a conflicted repository is not committed'
+    Assert-BackupTrue ((Invoke-FlowGit $conflicted @('status', '--porcelain')) -match 'UU file\.txt') 'Backup: a conflicted repository is left mid-merge'
+    Assert-BackupEqual 'main' (Invoke-FlowGit (Join-Path $flowRoot 'conflicted.git') @('show', 'main:file.txt')) 'Backup: conflict markers are not pushed'
+    Assert-BackupEqual $detachedHead (Invoke-FlowGit $detached @('rev-parse', 'HEAD')) 'Backup: a detached repository is not committed'
+    Assert-BackupTrue ($unsafeOutput -match 'merge conflicts' -and $unsafeOutput -match 'not on a branch') 'Backup: skipped repositories say why'
+    Assert-BackupEqual 'two' (Invoke-FlowGit (Join-Path $flowRoot 'normal.git') @('show', 'main:file.txt')) 'Backup: other repositories are still backed up'
+    Assert-BackupTrue ($unsafeOutput -notmatch 'Backup complete') 'Backup: a run with skipped repositories is not called complete'
+}
+finally {
+    Remove-Item -LiteralPath $flowRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
