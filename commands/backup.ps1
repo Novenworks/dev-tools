@@ -52,6 +52,7 @@ if (-not (Test-RequireGit)) {
 $backupConfig = Get-BackupConfig -ConfigObject $Config
 $secondaryLabel = if ($backupConfig.Provider) { Get-BackupProviderDisplayName -Provider $backupConfig.Provider } else { 'Backup' }
 
+ShowInfo 'Looking for unsaved work...'
 $backupItems = @(Get-WorkspaceBackupItems -WorkspacePath $Config.workspacePath -SecondaryRemoteName $backupConfig.RemoteName)
 $changedRepos = @($backupItems | Where-Object { -not $_.BlockReason })
 $blockedRepos = @($backupItems | Where-Object { $_.BlockReason })
@@ -125,8 +126,11 @@ $primaryTotal = 0
 $secondaryOk = 0
 $secondaryTotal = 0
 
+$backupIndex = 0
+
 foreach ($repo in $changedRepos) {
-    ShowInfo "Saving $($repo.Name)..."
+    $backupIndex++
+    ShowInfo (Format-StepProgress -Index $backupIndex -Total $changedRepos.Count -Text "Saving $($repo.Name)...")
 
     # The approval covers the files shown above, so look again before staging.
     $current = Get-RepositoryBackupItem -RepoPath $repo.Path -Name $repo.Name -SecondaryRemoteName $backupConfig.RemoteName

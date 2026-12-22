@@ -259,11 +259,17 @@ function Get-WorkspaceBackupItems {
     )
 
     $items = @()
+    $repos = @(Get-WorkspaceGitRepos -WorkspacePath $WorkspacePath)
+    $index = 0
 
-    foreach ($repo in @(Get-WorkspaceGitRepos -WorkspacePath $WorkspacePath)) {
+    foreach ($repo in $repos) {
+        $index++
+        Write-Progress -Activity 'Looking for unsaved work' -Status (Format-StepProgress -Index $index -Total $repos.Count -Text $repo.Name) -PercentComplete (100 * $index / $repos.Count)
         $item = Get-RepositoryBackupItem -RepoPath $repo.FullName -Name $repo.Name -SecondaryRemoteName $SecondaryRemoteName
         if ($item) { $items += $item }
     }
+
+    Write-Progress -Activity 'Looking for unsaved work' -Completed
 
     return $items
 }
