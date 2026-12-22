@@ -34,3 +34,60 @@ jobs:
       - name: Run DevTools tests
         shell: powershell
         run: ./tests/Test-DevTools.ps1
+
+  validate-unix:
+    name: Validate DevTools (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Run DevTools tests
+        shell: pwsh
+        run: ./tests/Test-DevTools.ps1
+
+  # Builds the release zip and uses it like a new user would.
+  clean-install:
+    name: Clean install (${{ matrix.os }}, ${{ matrix.shell }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, shell: powershell }
+          - { os: windows-2025, shell: powershell }
+          - { os: windows-2025, shell: pwsh }
+          - { os: ubuntu-latest, shell: pwsh }
+          - { os: macos-latest, shell: pwsh }
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build the package
+        shell: pwsh
+        run: ./tools/Build-Package.ps1
+
+      - name: Install and use it
+        shell: pwsh
+        run: |
+          $package = (Get-Item dist/*.zip).FullName
+          & ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File ./tests/Test-CleanInstall.ps1 -Package $package
+          exit $LASTEXITCODE
+
+  large-workspace:
+    name: 300 repositories (Windows PowerShell 5.1)
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sync and check every result
+        shell: powershell
+        run: ./tests/Test-LargeWorkspace.ps1 -Count 300

@@ -1,0 +1,4 @@
+# The launchers must keep their line endings on every system.
+*.cmd text eol=crlf
+*.sh text eol=lf
+bin/dev text eol=lf

@@ -3,3 +3,4 @@ config.json.tmp
 config.damaged-*.json
 config/
 reports/
+dist/
