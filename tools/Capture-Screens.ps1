@@ -97,7 +97,7 @@ foreach ($project in $demo) {
 $config = Get-Content -LiteralPath (Join-Path $tool 'config.example.json') -Raw | ConvertFrom-Json
 $config.workspacePath = $Workspace
 $config.githubOwners = @('acme-studio')
-$config.defaultEditor = 'code'
+$config.defaultEditor = 'explorer'
 $config | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tool 'config.json') -Encoding UTF8
 
 $screens = [ordered]@{}
