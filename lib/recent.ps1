@@ -154,8 +154,7 @@ function Invoke-RecentProjectsEmptyState {
     switch ($choice) {
         '1' { Invoke-OpenProjectFlow }
         '2' {
-            . (Join-Path $DevToolsRoot 'commands\menu.ps1')
-            exit 0
+            $script:NextScreen = 'menu'
         }
         '3' { exit 0 }
         default {

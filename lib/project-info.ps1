@@ -48,11 +48,11 @@ function Get-ProjectGitMetadata {
         return [pscustomobject]@{
             IsGit              = $false
             StatusText         = 'Not a Git repository'
-            Branch             = '—'
-            Remote             = '—'
-            LastCommitMessage  = '—'
-            LastCommitRelative = '—'
-            LastPullRelative   = '—'
+            Branch             = '-'
+            Remote             = '-'
+            LastCommitMessage  = '-'
+            LastCommitRelative = '-'
+            LastPullRelative   = '-'
             GitHubUrl          = $null
         }
     }
@@ -74,12 +74,12 @@ function Get-ProjectGitMetadata {
         Get-SanitizedRemoteUrl -Url $remoteResult.Output
     }
     else {
-        '—'
+        '-'
     }
 
     $commitResult = Invoke-ProjectGitCommand -ProjectPath $ProjectPath -GitArgs @('log', '-1', '--format=%s|%cr')
-    $commitMessage = '—'
-    $commitRelative = '—'
+    $commitMessage = '-'
+    $commitRelative = '-'
 
     if ($commitResult.ExitCode -eq 0 -and $commitResult.Output -match '\|') {
         $parts = $commitResult.Output -split '\|', 2
@@ -87,7 +87,7 @@ function Get-ProjectGitMetadata {
         $commitRelative = $parts[1]
     }
 
-    $pullRelative = '—'
+    $pullRelative = '-'
     $pullResult = Invoke-ProjectGitCommand -ProjectPath $ProjectPath -GitArgs @('reflog', '--grep-reflog=pull', '-1', '--format=%cr')
 
     if ($pullResult.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($pullResult.Output)) {
@@ -95,7 +95,7 @@ function Get-ProjectGitMetadata {
     }
 
     $githubUrl = $null
-    if ($remote -ne '—') {
+    if ($remote -ne '-') {
         $githubUrl = ConvertTo-GitHubWebUrl -RemoteUrl $remote
     }
 
@@ -203,6 +203,7 @@ function Show-ProjectInfoBlock {
     }
 
     Write-Host ''
+    Show-ProjectSettings -ProjectPath $Project.FullName
 }
 
 function Invoke-ProjectInfoActions {
@@ -214,12 +215,15 @@ function Invoke-ProjectInfoActions {
     while ($true) {
         Write-Host 'Actions' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host "  1  Open in $(Get-EditorDisplayName -Editor $Config.defaultEditor)"
-        Write-Host '  2  Open in Explorer'
+        Write-Host "  1  Open in $(Get-EditorDisplayName -Editor (Resolve-ProjectEditor -ProjectPath $Project.FullName))"
+        Write-Host "  2  Open in $(Get-FileManagerName)"
         Write-Host '  3  Open GitHub Repository'
         Write-Host '  4  Repository Status'
         Write-Host '  5  Repository Actions'
-        Write-Host '  6  Back'
+        Write-Host '  6  Open with another editor'
+        Write-Host '  7  Start (editor, dev server, docs)'
+        Write-Host "  8  $(if (Test-FavoriteProject -Path $Project.FullName) { 'Remove from' } else { 'Add to' }) favorites"
+        Write-Host '  9  Back'
         Write-Host ''
 
         $choice = Read-Host 'Choose an option'
@@ -230,14 +234,14 @@ function Invoke-ProjectInfoActions {
                 return
             }
             '2' {
-                ShowInfo "Opening $($Project.Name) in Explorer..."
-                explorer $Project.FullName
+                ShowInfo "Opening $($Project.Name) in $(Get-FileManagerName)..."
+                $null = Open-ExternalTarget -Target $Project.FullName
                 return
             }
             '3' {
                 if ($GitInfo.GitHubUrl) {
                     ShowInfo 'Opening GitHub repository in your browser...'
-                    Start-Process $GitInfo.GitHubUrl
+                    $null = Open-ExternalTarget -Target $GitInfo.GitHubUrl
                 }
                 else {
                     ShowWarning 'No GitHub remote URL was found for this project.'
@@ -265,7 +269,20 @@ function Invoke-ProjectInfoActions {
                 Invoke-RepositoryActionsMenu -Project $Project
                 return
             }
-            '6' { return }
+            '6' {
+                $editor = Select-EditorForOpen
+                if ($editor) { Open-ProjectWithEditor -Project $Project -Editor $editor }
+                return
+            }
+            '7' {
+                $null = Invoke-ProjectWorkflow -Project $Project
+                return
+            }
+            '8' {
+                Switch-FavoriteProject -Project $Project
+                Write-Host ''
+            }
+            '9' { return }
             default {
                 ShowWarning 'Please choose a number from the menu.'
                 Wait-ForKey -Message 'Press Enter to try again'

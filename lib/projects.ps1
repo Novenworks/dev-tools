@@ -148,36 +148,115 @@ function Search-Projects {
     return Search-WorkspaceProjects -WorkspacePath $WorkspacePath -Query $Query
 }
 
-function Open-ProjectWithEditor {
+function Start-EditorProcess {
+    <#
+    .SYNOPSIS
+        Starts an editor on a folder. Terminal editors take over this window until they close.
+    #>
     param(
-        [Parameter(Mandatory = $true)]$Project,
-        [switch]$SkipRecent
+        [Parameter(Mandatory = $true)][string]$Editor,
+        [Parameter(Mandatory = $true)][string]$Path
     )
 
-    $editor = $Config.defaultEditor
+    $source = @(Get-Command -Name $Editor -CommandType Application -ErrorAction Stop)[0].Source
+    $known = @(Get-KnownEditors | Where-Object { $_.Command -eq $Editor })[0]
+    $options = @{ FilePath = $source; WorkingDirectory = $Path; NoNewWindow = $true; ErrorAction = 'Stop' }
+
+    # Claude Code works in the current folder. Its argument would be a question, not a path.
+    if ($Editor -ne 'claude') { $options.ArgumentList = "`"$Path`"" }
+    if ($known -and $known.InTerminal) { $options.Wait = $true }
+
+    Start-Process @options
+}
+
+function Open-ProjectWithEditor {
+    <#
+    .SYNOPSIS
+        Opens a project. Returns true when an editor or the file manager was started.
+    #>
+    param(
+        [Parameter(Mandatory = $true)]$Project,
+        [string]$Editor = '',
+        [switch]$SkipRecent,
+        [switch]$Quiet
+    )
+
+    $editor = Resolve-ProjectEditor -ProjectPath $Project.FullName -Override $Editor
     $projectName = $Project.Name
     $editorName = Get-EditorDisplayName -Editor $editor
-    $target = $Project.FullName
+    $opened = $false
 
-    if ($editor -eq 'explorer') {
-        ShowInfo "Opening $projectName in Explorer..."
-        explorer $target
+    if ($editor -ne 'explorer') {
+        if (Get-Command -Name $editor -CommandType Application -ErrorAction SilentlyContinue) {
+            ShowInfo "Opening $projectName in $editorName..."
+            try {
+                Start-EditorProcess -Editor $editor -Path $Project.FullName
+                $opened = $true
+            }
+            catch { ShowWarning "$editorName could not start: $($_.Exception.Message)" }
+        }
+        else { ShowWarning "$editorName was not found on this computer." }
     }
-    elseif (Test-CommandExists $editor) {
-        ShowInfo "Opening $projectName in $editorName..."
-        & $editor $target
-    }
-    else {
-        ShowWarning "$editorName was not found. Opening in Explorer instead."
-        explorer $target
+
+    if (-not $opened) {
+        ShowInfo "Opening $projectName in $(Get-FileManagerName)..."
+        $opened = Open-ExternalTarget -Target $Project.FullName
     }
 
     if (-not $SkipRecent) {
         Add-RecentProject -Project $Project
     }
 
+    if (-not $Quiet -and $opened) {
+        Write-Host ''
+        ShowSuccess 'Have a productive coding session.'
+    }
+
+    if ($Quiet) { return $opened }
+}
+
+function Select-EditorForOpen {
+    <#
+    .SYNOPSIS
+        Asks which editor to use this one time. Returns '' when cancelled.
+    #>
+    $editors = @(Get-KnownEditors | Where-Object { $_.Command -eq 'explorer' -or (Test-CommandExists $_.Command) })
     Write-Host ''
-    ShowSuccess 'Have a productive coding session.'
+    Write-Host 'Open with' -ForegroundColor Cyan
+    Write-Host ''
+    for ($i = 0; $i -lt $editors.Count; $i++) { Write-Host "  $($i + 1)  $($editors[$i].Label)" }
+    Write-Host ''
+    $selected = Get-ListItemByNumber -Items $editors -Choice (Read-Host 'Editor number')
+    if ($selected) { return $selected.Command }
+    ShowInfo 'Nothing was opened.'
+    return ''
+}
+
+function Resolve-SingleProject {
+    <#
+    .SYNOPSIS
+        Finds one project from a typed name, asking when several match. Returns $null when none do.
+    #>
+    param([Parameter(Mandatory = $true)][string]$Query)
+
+    $resolved = Resolve-ProjectFromQuery -Query $Query
+
+    if ($resolved.Error -eq 'workspace') {
+        ShowWarning 'Your workspace folder is not set up yet.'
+        ShowInfo 'Next step: run Configure first.'
+        return $null
+    }
+
+    $results = @($resolved.Projects)
+    if ($results.Count -eq 0) {
+        ShowWarning "No projects found for `"$Query`"."
+        return $null
+    }
+
+    # An exact name wins, even when longer names also contain it.
+    $exact = @($results | Where-Object { $_.Name -ieq $Query.Trim() })
+    if ($exact.Count -eq 1) { return $exact[0] }
+    return (Select-ProjectFromResults -Results $results -Prompt 'Multiple projects matched. Select a project:')
 }
 
 function Resolve-ProjectFromQuery {
@@ -305,41 +384,12 @@ function Select-Project {
     }
 }
 
-function Invoke-OpenProjectByName {
-    param(
-        [Parameter(Mandatory = $true)][string]$Query
-    )
-
-    $resolved = Resolve-ProjectFromQuery -Query $Query
-
-    if ($resolved.Error -eq 'workspace') {
-        ShowWarning 'Your workspace folder is not set up yet.'
-        ShowInfo 'Next step: run Configure first.'
-        return
-    }
-
-    $results = @($resolved.Projects)
-
-    if ($results.Count -eq 0) {
-        ShowWarning "No projects found for `"$Query`"."
-        return
-    }
-
-    if ($results.Count -eq 1) {
-        Open-ProjectWithEditor -Project $results[0]
-        return
-    }
-
-    $selected = Select-ProjectFromResults -Results $results -Prompt 'Multiple projects matched. Select a project:'
-    if ($selected) {
-        Open-ProjectWithEditor -Project $selected
-    }
-}
-
 function Invoke-OpenProjectFlow {
-    $project = Select-Project -Heading 'Open Project' -Description @(
-        'Search by project name, or press Enter to list all projects.'
-    ) -AllowExactConfirm
+    $favorites = @(Get-FavoriteProjects | Where-Object { $_.Available })
+    $description = @('Search by project name, or press Enter to list all projects.')
+    if ($favorites.Count -gt 0) { $description += "Favorites: $(@($favorites.Name) -join ', ')" }
+
+    $project = Select-Project -Heading 'Open Project' -Description $description -AllowExactConfirm
 
     if ($project) {
         Open-ProjectWithEditor -Project $project

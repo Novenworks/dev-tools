@@ -7,8 +7,10 @@ function Initialize-DevToolsConfig {
     }
 
     if (Test-Path $configPath) {
+        # A file that is still the untouched example means setup never finished.
+        $isExample = (Get-Content -LiteralPath $configPath -Raw) -eq (Get-Content -LiteralPath $examplePath -Raw)
         return [pscustomobject]@{
-            Created = $false
+            Created = $isExample
             Path    = $configPath
         }
     }
@@ -22,7 +24,9 @@ function Initialize-DevToolsConfig {
 
 function Get-DefaultDevToolsConfig {
     $examplePath = Join-Path $DevToolsRoot 'config.example.json'
-    return Get-Content -Path $examplePath -Raw | ConvertFrom-Json
+    $default = Get-Content -Path $examplePath -Raw | ConvertFrom-Json
+    $default.workspacePath = Get-DefaultWorkspacePath
+    return $default
 }
 
 function Get-DevToolsConfigPath {

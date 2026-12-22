@@ -64,7 +64,7 @@ function Test-DevToolsUnicodeSupported {
 function Get-DevToolsDisplaySymbol {
     <#
     .SYNOPSIS
-        Returns a display symbol as a string — emoji when the console supports it, ASCII otherwise.
+        Returns a display symbol as a string - emoji when the console supports it, ASCII otherwise.
     #>
     param(
         [Parameter(Mandatory = $true)]
@@ -188,7 +188,8 @@ function ShowWorkspaceContext {
     }
 
     Write-Host 'Workspace' -ForegroundColor Cyan
-    Write-Host "  $($Config.workspacePath)" -ForegroundColor DarkGray
+    $workspaceName = if ($Config.activeWorkspace) { "  ($($Config.activeWorkspace))" } else { '' }
+    Write-Host "  $($Config.workspacePath)$workspaceName" -ForegroundColor DarkGray
     Write-Host ''
     Write-Host 'GitHub Owners' -ForegroundColor Cyan
 
@@ -315,6 +316,15 @@ function ShowSummary {
     }
 }
 
+function Format-StepProgress {
+    <#
+    .SYNOPSIS
+        Builds a "[3/12] text" line, padded so a list of them lines up. Pure function.
+    #>
+    param([int]$Index, [int]$Total, [Parameter(Mandatory = $true)][string]$Text)
+    return "[$("$Index".PadLeft("$Total".Length))/$Total] $Text"
+}
+
 function Wait-ForKey {
     param([string]$Message = 'Press Enter to return.')
 
@@ -338,8 +348,15 @@ function ShowMainMenuOptions {
     Write-Host '  12 Backup changed repositories'
     Write-Host '  13 Open project'
     Write-Host '  14 Deployment Manager'
-    Write-Host '  15 Help'
-    Write-Host '  16 Exit'
+    Write-Host '  15 Favorites'
+    Write-Host '  16 Start a project'
+    Write-Host '  17 Project summary'
+    Write-Host '  18 Project profile'
+    Write-Host '  19 Publish a project'
+    Write-Host '  20 Workspaces'
+    Write-Host '  21 Plugins'
+    Write-Host '  22 Help'
+    Write-Host '  23 Exit'
     Write-Host ''
     Write-Host 'Type a number and press Enter.' -ForegroundColor DarkGray
     Write-Host ''
@@ -419,7 +436,7 @@ function ShowDoctorCheckCard {
     Write-Host $Check.Label -ForegroundColor Cyan
     Write-Host "  Status: $($Check.StatusText)" -ForegroundColor DarkGray
 
-    $versionDisplay = if ($Check.Version) { $Check.Version } else { '—' }
+    $versionDisplay = if ($Check.Version) { $Check.Version } else { '-' }
     Write-Host "  Version: $versionDisplay" -ForegroundColor DarkGray
     Write-Host "  $($Check.WhyItMatters)" -ForegroundColor DarkGray
 

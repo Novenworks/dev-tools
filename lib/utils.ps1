@@ -118,8 +118,12 @@ function Get-ToolVersionNumber {
 function Test-ClaudeDesktopInstalled {
     <#
     .SYNOPSIS
-        Checks common Claude Desktop install locations on Windows.
+        Checks common Claude Desktop install locations.
     #>
+    if (-not (Test-DevToolsIsWindows)) {
+        return ((Get-DevToolsPlatform) -eq 'macos' -and (Test-Path '/Applications/Claude.app'))
+    }
+
     $candidates = @(
         (Join-Path $env:LOCALAPPDATA 'Programs\Claude\Claude.exe'),
         (Join-Path $env:ProgramFiles 'Claude\Claude.exe'),
@@ -133,6 +137,33 @@ function Test-ClaudeDesktopInstalled {
     }
 
     return $false
+}
+
+function Get-KnownEditors {
+    <#
+    .SYNOPSIS
+        Lists editors DevTools knows. Terminal editors run inside this window.
+    #>
+    return @(
+        @('cursor', 'Cursor', $false), @('code', 'VS Code', $false), @('explorer', (Get-FileManagerName), $false),
+        @('claude', 'Claude Code', $true), @('windsurf', 'Windsurf', $false), @('zed', 'Zed', $false),
+        @('subl', 'Sublime Text', $false), @('code-insiders', 'VS Code Insiders', $false), @('idea', 'IntelliJ IDEA', $false),
+        @('webstorm', 'WebStorm', $false), @('pycharm', 'PyCharm', $false), @('rider', 'Rider', $false),
+        @('nvim', 'Neovim', $true), @('vim', 'Vim', $true), @('nano', 'nano', $true)
+    ) | ForEach-Object { [pscustomobject]@{ Command = $_[0]; Label = $_[1]; InTerminal = $_[2] } }
+}
+
+function Get-ListItemByNumber {
+    <#
+    .SYNOPSIS
+        Returns the item for a typed number, or $null when it is not on the list. Pure function.
+    #>
+    param([AllowEmptyCollection()][array]$Items = @(), [AllowEmptyString()][AllowNull()][string]$Choice = '')
+
+    if ($Choice -notmatch '^\d{1,6}$') { return $null }
+    $index = [int]$Choice - 1
+    if ($index -lt 0 -or $index -ge $Items.Count) { return $null }
+    return $Items[$index]
 }
 
 function Resolve-EditorChoice {
@@ -168,13 +199,9 @@ function Get-EditorDisplayName {
         [string]$Editor
     )
 
-    switch ($Editor.ToLower()) {
-        'cursor' { return 'Cursor' }
-        'code' { return 'VS Code' }
-        'explorer' { return 'Explorer' }
-        'claude' { return 'Claude Code' }
-        default { return $Editor }
-    }
+    $known = @(Get-KnownEditors | Where-Object { $_.Command -eq $Editor.ToLower() })[0]
+    if ($known) { return $known.Label }
+    return $Editor
 }
 
 function Ensure-Directory {
@@ -256,8 +283,9 @@ function Read-EditorSetting {
     Write-Host ''
     Write-Host '  1  Cursor'
     Write-Host '  2  VS Code'
-    Write-Host '  3  Explorer'
+    Write-Host "  3  $(Get-FileManagerName)"
     Write-Host '  4  Claude Code (if available)'
+    Write-Host '  Or type another editor command, such as zed or webstorm.'
     Write-Host ''
 
     $choice = Read-Host 'Default Editor'
