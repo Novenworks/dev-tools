@@ -7,4 +7,7 @@ ShowCommandScreen -Heading 'Sync Repositories' -Description @(
     'DevTools never stashes, resets, force-pulls, merges, or pushes for you.'
 )
 
-Invoke-RepositorySyncFlow -SkipHeader | Out-Null
+if (-not (Test-RepositoryWorkspaceReady)) { exit 1 }
+
+$results = @(Invoke-RepositorySyncFlow -SkipHeader)
+exit $(if (Test-RepositorySyncComplete -Results $results) { 0 } else { 1 })

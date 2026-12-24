@@ -72,3 +72,5 @@ ShowSummary -Lines @(
     "Skipped: $skipped"
     "Issues: $issues"
 )
+
+exit $(if ($issues -gt 0) { 1 } else { 0 })

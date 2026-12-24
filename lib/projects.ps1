@@ -172,13 +172,14 @@ function Start-EditorProcess {
 function Open-ProjectWithEditor {
     <#
     .SYNOPSIS
-        Opens a project. Returns true when an editor or the file manager was started.
+        Opens a project. With -Quiet or -PassThru, returns whether an editor or the file manager was started.
     #>
     param(
         [Parameter(Mandatory = $true)]$Project,
         [string]$Editor = '',
         [switch]$SkipRecent,
-        [switch]$Quiet
+        [switch]$Quiet,
+        [switch]$PassThru
     )
 
     $editor = Resolve-ProjectEditor -ProjectPath $Project.FullName -Override $Editor
@@ -212,7 +213,7 @@ function Open-ProjectWithEditor {
         ShowSuccess 'Have a productive coding session.'
     }
 
-    if ($Quiet) { return $opened }
+    if ($Quiet -or $PassThru) { return $opened }
 }
 
 function Select-EditorForOpen {
