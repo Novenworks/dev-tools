@@ -11,7 +11,9 @@ For a quick overview, see the [README](../README.md).
 From version 1.0 until 2.0:
 
 - Commands, their arguments, and their aliases keep working.
-- A command that succeeds returns exit code 0. One that fails or leaves something undone returns another number.
+- A command that succeeds returns exit code 0. One that fails or leaves something undone returns another number. Answering no to a question is not a failure.
+- Commands that only report, such as `dev status` and `dev doctor`, return 0 when the report was made, whatever it says.
+- `dev sync` returns 1 when a repository is still behind GitHub or could not be checked. Local changes and commits you have not uploaded are not a failure.
 - `config.json`, `.devtools.json`, and plugin manifests that work today keep working. New settings are optional.
 
 The text on screen and the order of menus can change. Scripts should use commands and exit codes.
@@ -60,6 +62,7 @@ The text on screen and the order of menus can change. Scripts should use command
 | `dev update` | Alias for `dev sync` (kept for existing scripts) |
 | `dev status` | Repository Health overview |
 | `dev repos` | Repository maintenance menu |
+| `dev inventory [--export]` | List every folder in the workspace without contacting GitHub. See [workspace-inventory.md](workspace-inventory.md) |
 | `dev backup` | Safe backup workflow (pushes GitHub, plus a secondary remote if configured) |
 | `dev backup setup` | Configure an optional secondary backup remote (GitLab or Bitbucket) |
 | `dev backup status` | Show which repositories have a secondary backup remote configured |
@@ -131,7 +134,7 @@ Includes Home, Quick Actions, Recent Projects, Project Info, Doctor, Configure, 
 | `dev backup setup` | Add or update a secondary backup remote (GitLab or Bitbucket) |
 | `dev backup status` | Which repositories already have a secondary backup remote |
 
-`dev backup` covers uncommitted changes and commits that were never pushed. It lists every file first, up to 20 per repository, then asks. A repository is skipped, with the reason shown, when it has conflicts, an unfinished merge, rebase, cherry-pick, revert or bisect, no current branch, a branch that was deleted on GitHub, or files whose names look like secrets (`.env`, `*.pem`, `id_rsa` and similar). The secret check reads names, not contents.
+`dev backup` covers uncommitted changes and commits that were never pushed. It lists every file first, up to 20 per repository, then asks. A repository is skipped, with the reason shown, when it has conflicts, an unfinished merge, rebase, cherry-pick, revert or bisect, no current branch, a branch that was deleted on GitHub (checked again right before the upload), or files whose names look like secrets (`.env`, `*.pem`, `id_rsa` and similar). The secret check reads names, not contents.
 
 GitHub (`origin`) is always the primary remote. You may optionally configure **one** secondary remote — GitLab or Bitbucket — conventionally named `backup`. `dev backup` pushes to both independently: a failed secondary push never marks a successful GitHub push as failed, and repositories with no `backup` remote behave exactly as before. See [configuration.md](configuration.md#backup-settings) for the config section and setup details.
 
@@ -353,7 +356,7 @@ Options:
 | Option | Applies to | Meaning |
 | --- | --- | --- |
 | `--apply` | `sync` | Skip the confirmation prompt. Creates real Vercel projects. |
-| `--owner NAME` | all | Limit the operation to one GitHub owner |
+| `--owner NAME` | `audit`, `plan`, `sync`, `verify` | Limit the operation to one GitHub owner |
 | `--no-http` | `verify` | Skip the production URL health check |
 
 Examples:

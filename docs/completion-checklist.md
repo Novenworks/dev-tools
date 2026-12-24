@@ -48,7 +48,20 @@ continue the work. Update it in the same pull request as the change.
 | Plugin system | Done | `Test-Workspace.ps1`, [docs/plugins.md](plugins.md) |
 | Project summaries | Done | `Test-Workspace.ps1`. The Claude Code call itself is mocked in tests |
 | macOS and Linux | Done | Full test suite and clean install in CI on both |
-| Landing page | Done | https://devtools-by-novenworks.vercel.app, from `website/`. Checked at 14 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](design/website.md) |
+| Landing page | Done | https://devtools-by-novenworks.vercel.app, from `website/`. Checked at 14 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](https://github.com/Novenworks/dev-tools/blob/main/docs/design/website.md) |
+
+## Audit of 1.0.0
+
+After the release, the published zip was checked against every document, without using this checklist. These points did not hold. All are fixed in 1.0.1, each with a test that fails on 1.0.0.
+
+| Found | Now |
+| --- | --- |
+| A file that looks like a secret, added by a merge commit, passed the check of `dev publish` and `dev backup` | Files added by merge commits are checked too |
+| `dev backup` could bring back a branch that was deleted on GitHub | Skipped, also when the deletion is newer than the last sync |
+| `backup`, `clone`, `sync`, `info`, `inventory`, and `open` returned 0 after some failures | They return 1. See [Compatibility](commands.md#compatibility) |
+| Doctor called a missing editor ready | It says which editor was not found |
+| Settings and setup showed a PowerShell error when no owner was given | They explain it, and the old value stays |
+| Status icons were never emoji | They are in Windows Terminal and VS Code |
 
 ## Held for the owner
 

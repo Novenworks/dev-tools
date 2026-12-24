@@ -71,7 +71,7 @@ if ($blockedRepos.Count -gt 0) {
 if ($changedRepos.Count -eq 0 -and $blockedRepos.Count -gt 0) {
     ShowWarning 'Nothing was backed up. Fix the repositories above, then run dev backup again.'
     Wait-ForKey
-    exit 0
+    exit 1
 }
 
 if ($changedRepos.Count -eq 0) {
@@ -144,6 +144,9 @@ foreach ($repo in $changedRepos) {
     }
     elseif ($current -and ($current.Branch -ne $repo.Branch -or $current.UnpushedCount -gt $repo.UnpushedCount)) {
         $changedSinceReview = 'Its branch or commits changed after you reviewed the list. Run dev backup again.'
+    }
+    elseif ($repo.NeedsPrimary -and (Test-RemoteBranchDeleted -RepoPath $repo.Path -RemoteName 'origin' -Branch $repo.Branch)) {
+        $changedSinceReview = Get-DeletedBranchReason
     }
 
     if ($changedSinceReview) {
@@ -259,11 +262,9 @@ if ($blockedRepos.Count -gt 0) {
     ShowInfo "Skipped: $($blockedRepos.Count)"
 }
 
-if ($blockedRepos.Count -eq 0 -and $primaryOk -eq $primaryTotal -and $secondaryOk -eq $secondaryTotal) {
-    ShowSuccess 'Backup complete.'
-}
-else {
-    ShowWarning 'Backup finished with some issues.'
-}
+$complete = $blockedRepos.Count -eq 0 -and $primaryOk -eq $primaryTotal -and $secondaryOk -eq $secondaryTotal
+if ($complete) { ShowSuccess 'Backup complete.' }
+else { ShowWarning 'Backup finished with some issues.' }
 
 Wait-ForKey
+exit $(if ($complete) { 0 } else { 1 })

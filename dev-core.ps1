@@ -138,11 +138,12 @@ $global:LASTEXITCODE = 0
 
 # "exit" in a command file ends only that file. These commands always end with
 # one, so their result is passed on. Others may leave a code from a Git call.
-$reportsResult = $commandName -in @('favorites', 'workspace', 'start', 'summary', 'plugins', 'profile', 'publish', 'open', 'self', 'test', 'deploy')
+$waits = $commandName -in @('open', 'info', 'clone', 'sync', 'update')
+$reportsResult = $waits -or $commandName -in @('favorites', 'workspace', 'start', 'summary', 'plugins', 'profile', 'publish', 'backup', 'inventory', 'self', 'test', 'deploy')
 $result = $LASTEXITCODE
 if ($script:BlankReads -gt 20) { exit 1 }
 
-if ($commandName -eq 'open' -or (-not $reportsResult -and $commandName -notin @('configure', 'settings', 'status', 'repos', 'backup', 'inventory'))) {
+if ($waits -or (-not $reportsResult -and $commandName -notin @('configure', 'settings', 'status', 'repos'))) {
     Wait-ForKey
 }
 

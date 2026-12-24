@@ -252,6 +252,7 @@ If DevTools is on your PATH after running `install.ps1`, you can use `dev` inste
 | `status` | Repository health across the workspace | `dev status` |
 | `repos` | Repository maintenance: sync, health, repair, cleanup, reports | `dev repos` |
 | `backup` | Review changed repos and back up safely | `dev backup` |
+| `inventory` | List every folder in the workspace, without contacting GitHub | `dev inventory --export` |
 | `open` | Open a project in your default editor | `dev open` or `dev open walkreplay` |
 | `recent` | Open a recently used project | `dev recent` |
 | `info` | Inspect project details and quick actions | `dev info walkreplay` |
@@ -488,7 +489,7 @@ DevTools uses GitHub Issues, labels, and milestones to track future work.
 
 - **v0.4.0** — Developer Command Center
 - **v0.5.0** — Repository Intelligence
-- **v1.0.0** — Stable Public Release (current release)
+- **v1.0.0** — Stable Public Release (current release: v1.0.1)
 
 See [docs/roadmap.md](docs/roadmap.md) for details.
 
@@ -668,6 +669,8 @@ Suggested GitHub topics:
 ## Release Notes
 
 See [CHANGELOG.md](CHANGELOG.md) for full release history.
+
+**v1.0.1** closes a gap in the secret check of `dev publish` and `dev backup`, and corrects exit codes. Update if you use either command.
 
 **v1.0.0 — Stable Public Release** adds favorites, project profiles, `dev start`, guided publish, summaries, plugins, saved workspaces, a zip download, and macOS and Linux support.
 

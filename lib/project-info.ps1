@@ -291,61 +291,25 @@ function Invoke-ProjectInfoActions {
     }
 }
 
-function Invoke-ProjectInfoFlow {
-    param(
-        [string]$ProjectQuery = ''
-    )
+function Show-ProjectInfo {
+    param([Parameter(Mandatory = $true)]$Project)
 
-    $project = $null
-
-    if (-not [string]::IsNullOrWhiteSpace($ProjectQuery)) {
-        $resolved = Resolve-ProjectFromQuery -Query $ProjectQuery
-
-        if ($resolved.Error -eq 'workspace') {
-            ShowWarning 'Your workspace folder is not set up yet.'
-            ShowInfo 'Next step: run Configure first.'
-            return
-        }
-
-        $results = @($resolved.Projects)
-
-        if ($results.Count -eq 0) {
-            ShowWarning "No projects found for `"$ProjectQuery`"."
-            return
-        }
-
-        if ($results.Count -eq 1) {
-            $project = $results[0]
-        }
-        else {
-            ShowCommandScreen -Heading 'Project Info' -Description @(
-                'Multiple projects matched.'
-                'Choose the project you want to inspect.'
-            )
-            $project = Select-ProjectFromResults -Results $results -Prompt 'Select a project:'
-            if (-not $project) {
-                return
-            }
-        }
-    }
-    else {
-        $project = Select-Project -Heading 'Project Info' -Description @(
-            'Which project do you want info for?'
-            'Search by project name, or press Enter to list all projects.'
-        )
-
-        if (-not $project) {
-            return
-        }
-    }
-
-    $gitInfo = Get-ProjectGitMetadata -ProjectPath $project.FullName
-    $stackTags = @(Get-ProjectStackTags -ProjectPath $project.FullName)
+    $gitInfo = Get-ProjectGitMetadata -ProjectPath $Project.FullName
+    $stackTags = @(Get-ProjectStackTags -ProjectPath $Project.FullName)
 
     ShowCommandScreen -Heading 'Project Info' -Description @(
         'Quick project summary without leaving DevTools.'
     )
 
-    Show-ProjectInfoBlock -Project $project -GitInfo $gitInfo -StackTags $stackTags
-    Invoke-ProjectInfoActions -Project $project -GitInfo $gitInfo
+    Show-ProjectInfoBlock -Project $Project -GitInfo $gitInfo -StackTags $stackTags
+    Invoke-ProjectInfoActions -Project $Project -GitInfo $gitInfo
+}
+
+function Invoke-ProjectInfoFlow {
+    $project = Select-Project -Heading 'Project Info' -Description @(
+        'Which project do you want info for?'
+        'Search by project name, or press Enter to list all projects.'
+    )
+
+    if ($project) { Show-ProjectInfo -Project $project }
 }

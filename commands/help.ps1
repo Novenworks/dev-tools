@@ -62,6 +62,10 @@ ShowSection -Label 'Workspaces'
 ShowInfo 'Switch between folders, such as client work and personal projects.'
 ShowInfo 'Run: dev workspace'
 
+ShowSection -Label 'Inventory'
+ShowInfo 'List every folder in your workspace, without contacting GitHub.'
+ShowInfo 'Run: dev inventory --export'
+
 ShowSection -Label 'Plugins'
 ShowInfo 'Add your own commands. See docs/plugins.md.'
 ShowInfo 'Run: dev plugins'

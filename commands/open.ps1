@@ -16,7 +16,7 @@ for ($i = 0; $i -lt $arguments.Count; $i++) {
 if ($words.Count -gt 0) {
     $project = Resolve-SingleProject -Query ($words -join ' ')
     if (-not $project) { exit 1 }
-    Open-ProjectWithEditor -Project $project -Editor $editor
+    if (-not (Open-ProjectWithEditor -Project $project -Editor $editor -PassThru)) { exit 1 }
 }
 elseif ($editor) {
     ShowInfo 'Usage: dev open <project> [--with <editor>]'

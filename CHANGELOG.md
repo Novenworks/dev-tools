@@ -2,6 +2,24 @@
 
 All notable changes to DevTools are documented here.
 
+## v1.0.1
+
+Update if you use `dev publish` or `dev backup`: 1.0.0 could upload a secret in one case.
+
+### Security
+
+- `dev publish` and `dev backup` now also stop for a file that looks like a secret when a merge commit added it. If you merged by hand and uploaded with 1.0.0, look for such files on GitHub. A secret that was uploaded has to be replaced, because deleting the file does not remove it from the history
+
+### Fixed
+
+- `dev backup` and `dev publish` no longer bring back a branch that was deleted on GitHub, even when it was deleted after your last sync
+- `dev backup` works for the first upload to an empty repository
+- `backup`, `clone`, `sync`, `info`, `inventory`, and `open` return 1 when they fail or leave something undone, as documented. Scripts that call them may now see failures that were hidden before. See [Compatibility](docs/commands.md#compatibility)
+- Doctor and Home notice when your editor is not installed
+- `dev settings` and setup explain a missing owner or an impossible folder instead of showing a PowerShell error
+- Redirecting a screen to a file on Windows, as in `dev home > home.txt`, no longer adds errors about the console
+- Status icons are emoji in Windows Terminal and VS Code, as documented. `DEVTOOLS_ASCII=1` turns them off
+
 ## v1.0.0
 
 **Stable Public Release**

@@ -281,6 +281,22 @@ function Get-RepositorySyncSummary {
     }
 }
 
+function Test-RepositorySyncComplete {
+    <#
+    .SYNOPSIS
+        Returns true when no repository was left without commits from GitHub. Pure function.
+    .DESCRIPTION
+        Local changes or unpushed commits alone are not a failed sync. A repository
+        that is still behind, or could not be read or refreshed, is.
+    #>
+    param([AllowEmptyCollection()][array]$Results = @())
+
+    return (@($Results | Where-Object {
+        $_.Outcome -eq 'Failed' -or $_.State.Behind -gt 0 -or $_.State.GitError -or
+        -not $_.State.IsGitRepository -or ($_.State.FetchAttempted -and -not $_.State.FetchSucceeded)
+    }).Count -eq 0)
+}
+
 function Get-RepositorySyncAttentionResults {
     param([AllowEmptyCollection()][array]$Results = @())
 

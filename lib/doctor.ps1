@@ -88,7 +88,9 @@ function Get-DevToolsRequiredChecks {
     }
 
     $ghInstall = Get-PackageInstallCommand -Tool 'gh'
-    $editorSelected = $Config -and -not [string]::IsNullOrWhiteSpace($Config.defaultEditor)
+    $editor = if ($Config) { "$($Config.defaultEditor)".Trim() } else { '' }
+    $editorName = if ($editor) { Get-EditorDisplayName -Editor $editor } else { '' }
+    $editorFound = $editor -eq 'explorer' -or ($editor -and (Test-CommandExists $editor))
 
     return @(
         (New-DoctorCheck -Id 'git' -Label 'Git' -Passed ([bool]$gitVersion) -Version $gitVersion `
@@ -115,10 +117,10 @@ function Get-DevToolsRequiredChecks {
             -StatusText $configuration.Detail `
             -WhyItMatters $catalog.configuration.WhyItMatters `
             -SuggestedAction $(if ($configuration.Passed) { $catalog.configuration.InstalledAction } else { $catalog.configuration.MissingAction })),
-        (New-DoctorCheck -Id 'editor' -Label 'Default Editor' -Passed $editorSelected `
-            -StatusText $(if ($editorSelected) { (Get-EditorDisplayName -Editor $Config.defaultEditor) } else { 'Not selected' }) `
+        (New-DoctorCheck -Id 'editor' -Label 'Default Editor' -Passed ([bool]$editorFound) `
+            -StatusText $(if ($editorFound) { $editorName } elseif ($editor) { "$editorName was not found" } else { 'Not selected' }) `
             -WhyItMatters $catalog.editor.WhyItMatters `
-            -SuggestedAction $(if ($editorSelected) { $catalog.editor.InstalledAction } else { $catalog.editor.MissingAction }))
+            -SuggestedAction $(if ($editorFound) { $catalog.editor.InstalledAction } elseif ($editor) { "Install $editorName with its command line tool ($editor), or choose another editor in dev settings." } else { $catalog.editor.MissingAction }))
     )
 }
 

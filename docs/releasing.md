@@ -6,7 +6,7 @@ A release is published by GitHub Actions when a new number in `VERSION` reaches 
 
 - [ ] Change `VERSION`.
 - [ ] Rename `## Unreleased` in `CHANGELOG.md` to `## v<version>`. This text becomes the release notes.
-- [ ] Update the version in `README.md`.
+- [ ] Update the version in `README.md`, `PROJECT_CONTEXT.md`, and `softwareVersion` in `website/index.html`.
 - [ ] Record new screenshots when a screen changed. See [screenshots](screenshots/README.md).
 - [ ] Update [completion-checklist.md](completion-checklist.md).
 - [ ] Read [SECURITY.md](../SECURITY.md) again when DevTools connects to something new, runs something new, or stores something new.

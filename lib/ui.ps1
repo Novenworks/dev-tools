@@ -42,7 +42,8 @@ function Test-DevToolsUnicodeSupported {
         }
 
         if ($env:WT_SESSION -or $env:TERM_PROGRAM -eq 'vscode') {
-            $supported = $true
+            # A file or pipe gets the console's own encoding, which may not have these symbols.
+            $supported = (-not [Console]::IsOutputRedirected) -or [Console]::OutputEncoding.CodePage -eq 65001
         }
         else {
             try {
@@ -83,15 +84,15 @@ function Get-DevToolsDisplaySymbol {
     )
 
     $ascii = switch ($Name) {
-        'status-ready' { return '*' }
-        'status-almost' { return '-' }
-        'status-setup' { return 'o' }
-        'check-pass' { return '*' }
-        'check-fail' { return 'x' }
-        'check-optional' { return 'o' }
-        'success-mark' { return '*' }
-        'item-current' { return '.' }
-        'item-attention' { return '!' }
+        'status-ready' { '*' }
+        'status-almost' { '-' }
+        'status-setup' { 'o' }
+        'check-pass' { '*' }
+        'check-fail' { 'x' }
+        'check-optional' { 'o' }
+        'success-mark' { '*' }
+        'item-current' { '.' }
+        'item-attention' { '!' }
     }
 
     if (-not (Test-DevToolsUnicodeSupported)) {
@@ -159,11 +160,16 @@ function ShowScreenDescription {
     Write-Host ''
 }
 
+function Clear-Screen {
+    # Without a console, as in "dev home > file", Windows has no screen to clear and Clear-Host fails.
+    if (-not [Console]::IsOutputRedirected) { Clear-Host }
+}
+
 function ShowHomeLanding {
     param([switch]$Clear)
 
     if ($Clear) {
-        Clear-Host
+        Clear-Screen
     }
 
     Write-Host (Get-ProductTitle) -ForegroundColor Cyan
@@ -207,7 +213,7 @@ function ShowContextHeader {
     param([switch]$Clear)
 
     if ($Clear) {
-        Clear-Host
+        Clear-Screen
     }
 
     Write-Host (Get-ProductTitle) -ForegroundColor Cyan
@@ -420,7 +426,7 @@ function ShowSavePrompt {
 function ShowReviewBlock {
     param(
         [Parameter(Mandatory = $true)][string]$Label,
-        [Parameter(Mandatory = $true)][string]$Value
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Value
     )
 
     Write-Host $Label -ForegroundColor Cyan

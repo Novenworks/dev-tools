@@ -129,6 +129,11 @@ function Invoke-PublishNewRepository {
 function Invoke-PublishPush {
     param([Parameter(Mandatory = $true)]$Project, [Parameter(Mandatory = $true)]$Plan)
 
+    if (Test-RemoteBranchDeleted -RepoPath $Project.FullName -RemoteName 'origin' -Branch $Plan.Branch) {
+        ShowWarning "Not uploaded: $(Get-DeletedBranchReason)"
+        return 1
+    }
+
     Write-Host ''
     ShowInfo "This uploads $($Plan.UnpushedCount) commit(s) on $($Plan.Branch) to GitHub."
     if ($Plan.Branch -eq $Plan.DefaultBranch) { ShowInfo "$($Plan.Branch) is the main branch, so this may go live if the site deploys from it." }

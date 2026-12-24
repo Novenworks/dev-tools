@@ -78,7 +78,7 @@ Public summary of DevTools milestones. Detailed issue tracking lives in GitHub I
 
 ## Future ideas
 
-All shipped: plugins, macOS and Linux support, project summaries, dev server launch, and the [website](design/website.md).
+All shipped: plugins, macOS and Linux support, project summaries, dev server launch, and the [website](https://github.com/Novenworks/dev-tools/blob/main/docs/design/website.md).
 
 The [StackPort proposal](platform-portability-roadmap.md) waits for a decision by the owner.
 

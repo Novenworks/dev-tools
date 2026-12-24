@@ -5,14 +5,14 @@
 $workspace = [string]$Config.workspacePath
 if (-not (Test-Path -LiteralPath $workspace -PathType Container)) {
     ShowWarning "Workspace not found: $workspace"
-    return
+    exit 1
 }
 
 $export = @($script:DevToolsCommandArgs) -contains '--export'
 $unknown = @($script:DevToolsCommandArgs | Where-Object { $_ -ne '--export' })
 if ($unknown.Count -gt 0) {
     ShowWarning 'Usage: dev inventory [--export]'
-    return
+    exit 1
 }
 
 $items = @()
@@ -101,3 +101,5 @@ if ($export) {
 } else {
     Write-Host 'Run dev inventory --export to save a JSON report.'
 }
+
+exit 0

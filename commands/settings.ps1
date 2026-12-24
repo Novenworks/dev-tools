@@ -1,3 +1,24 @@
+function Save-Setting {
+    param([Parameter(Mandatory = $true)][hashtable]$Updates)
+
+    try {
+        # First, so a folder that cannot be created never becomes the saved workspace.
+        $folder = $Updates['workspacePath']
+        if ($folder) {
+            if (-not (Test-Path -LiteralPath $folder)) { New-Item -ItemType Directory -Force -Path $folder -ErrorAction Stop | Out-Null }
+            if (-not (Test-Path -LiteralPath $folder -PathType Container)) { throw "The folder $folder could not be created." }
+        }
+
+        $script:Config = Update-DevToolsConfig -Updates $Updates
+        Show-SavedConfiguration
+    }
+    catch {
+        ShowWarning "Not saved: $($_.Exception.Message)"
+    }
+
+    Wait-ForKey
+}
+
 function Show-SettingsMenu {
     while ($true) {
         ShowCommandScreen -Heading 'Settings' -Description @(
@@ -17,30 +38,21 @@ function Show-SettingsMenu {
         switch ($choice) {
             '1' {
                 $value = Read-SettingValue -Label 'Workspace' -CurrentValue $Config.workspacePath -Hint 'Or enter a new location.'
-                $script:Config = Update-DevToolsConfig -Updates @{ workspacePath = $value }
-                Ensure-Directory -Path $script:Config.workspacePath
-                Show-SavedConfiguration
-                Wait-ForKey
+                Save-Setting -Updates @{ workspacePath = $value }
             }
             '2' {
                 $currentOwners = (@($Config.githubOwners) -join ', ')
                 $value = Read-SettingValue -Label 'GitHub Owners' -CurrentValue $currentOwners -Hint 'Or enter a new value.'
                 $owners = @($value.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-                $script:Config = Update-DevToolsConfig -Updates @{ githubOwners = $owners }
-                Show-SavedConfiguration
-                Wait-ForKey
+                Save-Setting -Updates @{ githubOwners = $owners }
             }
             '3' {
                 $value = Read-EditorSetting -CurrentEditor $Config.defaultEditor
-                $script:Config = Update-DevToolsConfig -Updates @{ defaultEditor = $value }
-                Show-SavedConfiguration
-                Wait-ForKey
+                Save-Setting -Updates @{ defaultEditor = $value }
             }
             '4' {
                 $value = Read-SettingValue -Label 'Backup Commit Message' -CurrentValue $Config.autoBackupMessage -Hint 'Or enter a new value.'
-                $script:Config = Update-DevToolsConfig -Updates @{ autoBackupMessage = $value }
-                Show-SavedConfiguration
-                Wait-ForKey
+                Save-Setting -Updates @{ autoBackupMessage = $value }
             }
             '5' {
                 ShowContextHeader -Clear

@@ -417,6 +417,16 @@ try {
     $attention = Get-RepositorySyncAttentionResults -Results $results
     Assert-True ($attention.Count -eq $summary.NeedsAttention) 'The attention list matches the summary count'
 
+    # The exit code: work that is only local is fine, missing commits are not.
+    Assert-False (Test-RepositorySyncComplete -Results $results) 'Sync is not complete while a repository is behind'
+    foreach ($name in @('repo-behind', 'repo-current', 'repo-ahead')) {
+        Assert-True (Test-RepositorySyncComplete -Results @($results | Where-Object { $_.Name -eq $name })) "Sync is complete for $name"
+    }
+    foreach ($name in @('repo-dirty', 'repo-diverged')) {
+        Assert-False (Test-RepositorySyncComplete -Results @($results | Where-Object { $_.Name -eq $name })) "Sync is not complete for $name, which misses a commit"
+    }
+    Assert-True (Test-RepositorySyncComplete) 'Sync is complete without repositories'
+
     # The summary must account for every repository exactly once.
     $partition = $summary.Updated + $summary.Current + $summary.Dirty + $summary.Ahead + $summary.Diverged +
                  $summary.Upstream + $summary.Detached + $summary.Conflicts + $summary.Operation +
