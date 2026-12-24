@@ -325,6 +325,16 @@ try {
     Remove-Item -LiteralPath $hook
     $null = Invoke-TestGit $blog.FullName @('checkout', '--quiet', 'HEAD', '--', '.')
 
+    # Deleted on GitHub since the last sync. No question is asked, because nothing may be uploaded.
+    $null = Invoke-TestGit $blog.FullName @('checkout', '--quiet', '-b', 'merged-work')
+    $null = Invoke-TestGit $blog.FullName @('push', '--quiet', '-u', 'origin', 'merged-work')
+    $null = Invoke-TestGit $remote @('branch', '-D', 'merged-work')
+    $null = Invoke-TestGit $blog.FullName @('commit', '--quiet', '--allow-empty', '-m', 'late')
+    Set-Answers @()
+    $screen = & { $script:code = Invoke-PublishFlow -Query 'blog' } 6>&1 | Out-String
+    Assert-True ($script:code -eq 1 -and $screen -match 'GitHub branch was deleted' -and -not (Invoke-TestGit $remote @('branch', '--list', 'merged-work'))) 'Publish: a branch deleted on GitHub is not brought back'
+    $null = Invoke-TestGit $blog.FullName @('checkout', '--quiet', 'main')
+
     Set-Content -LiteralPath (Join-Path $blog.FullName '.env') -Value 'X=placeholder'
     Set-Answers @()
     $screen = & { $script:code = Invoke-PublishFlow -Query 'blog' } 6>&1 | Out-String
@@ -436,7 +446,7 @@ try {
     $env:GH_TOKEN = ''
     $env:GITHUB_TOKEN = ''
     $env:GH_CONFIG_DIR = Join-Path $testRoot 'gh'
-    $run = Invoke-DevToolsProcess -Answers @($workspace, 'acme', 'code', '', 'y', '', '2', '1', '2', '2', '9', '23')
+    $run = Invoke-DevToolsProcess -Answers @($workspace, 'acme', 'explorer', '', 'y', '', '2', '1', '2', '2', '9', '23')
     $screens = $run.Text
     Assert-True ($run.Code -eq 0 -and $screens -match 'Setup Wizard' -and $screens -match 'Almost Ready|Ready to Build' -and $screens -match 'Quick Actions') 'First run: setup leads to Home, and screens lead to each other'
     Assert-Equal 'acme' (@((Get-DevToolsConfig).githubOwners) -join ',') 'First run: the answers are saved'
@@ -454,6 +464,42 @@ try {
     }
     $run = Invoke-DevToolsProcess -Arguments @('open', 'site', '--with')
     Assert-True ($run.Code -eq 1 -and $run.Text -match 'Usage: dev open') 'Commands: options reach the command'
+
+    # Scripts rely on exit codes, so each failure below must not return 0.
+    foreach ($case in @(@('info', 'no-such-project'), @('open', 'no-such-project'), @('backup', 'bogus'), @('inventory', '--bogus'), @('clone'))) {
+        Assert-Equal 1 (Invoke-DevToolsProcess -Arguments $case).Code "Exit codes: dev $($case -join ' ') returns 1"
+    }
+    foreach ($case in @(@('info', 'site'), @('inventory'), @('backup', 'status'))) {
+        Assert-Equal 0 (Invoke-DevToolsProcess -Arguments $case -Answers @('', '', '9', '')).Code "Exit codes: dev $($case -join ' ') returns 0"
+    }
+
+    # Settings explain a value that cannot be saved, and keep the old one.
+    $run = Invoke-DevToolsProcess -Arguments @('settings') -Answers @('2', ',', '', '6')
+    Assert-True ($run.Text -match 'Not saved: At least one GitHub owner' -and $run.Text -notmatch 'Exception:|config\.ps1:') 'Settings: an empty owner is explained'
+    $run = Invoke-DevToolsProcess -Arguments @('settings') -Answers @('1', (Join-Path $site.FullName 'package.json/below-a-file'), '', '6')
+    Assert-True ($run.Text -match 'Not saved:') 'Settings: a folder that cannot be created is explained'
+    $saved = Get-DevToolsConfig
+    Assert-True ($saved.workspacePath -eq $workspace -and (@($saved.githubOwners) -join ',') -eq 'acme') 'Settings: the old values stay'
+    $screen = ShowReviewBlock -Label 'GitHub Owners' -Value '' 6>&1 | Out-String
+    Assert-True ($screen -match 'GitHub Owners') 'Setup: the review accepts an empty answer'
+
+    # Doctor notices when the chosen editor is not installed.
+    $savedConfig = $Config
+    foreach ($case in @(@('no-such-editor', $false, 'no-such-editor was not found'), @('git', $true, 'git'), @('explorer', $true, (Get-FileManagerName)))) {
+        $Config = [pscustomobject]@{ workspacePath = $workspace; githubOwners = @('acme'); defaultEditor = $case[0] }
+        $check = @(Get-DevToolsRequiredChecks | Where-Object { $_.Id -eq 'editor' })[0]
+        Assert-True ($check.Passed -eq $case[1] -and $check.StatusText -eq $case[2]) "Doctor: checks that the editor exists ($($case[0]))"
+    }
+    $Config = $savedConfig
+
+    # Status symbols follow the terminal.
+    foreach ($case in @(@('DEVTOOLS_FORCE_UNICODE', [char]::ConvertFromUtf32(0x1F7E2)), @('DEVTOOLS_ASCII', '*'))) {
+        Set-Item -LiteralPath "Env:$($case[0])" -Value '1'
+        $script:DevToolsUnicodeSupportCached = $null
+        Assert-Equal $case[1] (Get-DevToolsDisplaySymbol -Name 'status-ready') "Symbols: $($case[0]) is respected"
+        Remove-Item -LiteralPath "Env:$($case[0])"
+    }
+    $script:DevToolsUnicodeSupportCached = $null
 
     # -----------------------------------------------------------------------
     # Installation checks. PATH itself is never changed here.
