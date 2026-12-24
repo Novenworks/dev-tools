@@ -29,6 +29,8 @@ lib/                       Shared business logic
 docs/                      User documentation
 examples/                  Example plugin
 tests/                     Automated validation
+tools/                     Release package and screenshots
+website/                   Public page, not part of the download
 .github/                   CI and issue templates
 config/                    Local runtime data (gitignored)
 reports/                   Generated deployment and repository reports (gitignored)

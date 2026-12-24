@@ -7,6 +7,8 @@ Update projects.
 Check your development environment.  
 Open projects instantly.
 
+[Website](https://devtools-by-novenworks.vercel.app) · [Download](https://github.com/Novenworks/dev-tools/releases/latest)
+
 Built by Novenworks.
 
 ---

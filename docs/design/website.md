@@ -32,6 +32,12 @@ Two other directions were considered:
 | 768 to 1023 | Two positions, with the result under the tab |
 | Below 768 | Two positions, with the result at the left edge |
 
+## Where it runs
+
+https://devtools-by-novenworks.vercel.app, from the Vercel project `devtools-by-novenworks`. A merge to `main` publishes it when something in `website/` changed. The security headers are in `website/vercel.json`. They block inline styles and scripts, so keep both in their own files.
+
+Vercel challenges bursts of automated visits. Run browser checks on local files, and visit the live page once, slowly.
+
 ## Before you publish a change
 
 1. Look at 320, 390, 768, 1024, 1440, and 2560 pixels wide.
