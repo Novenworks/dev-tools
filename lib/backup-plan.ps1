@@ -136,6 +136,29 @@ function Get-UnpushedSecretFiles {
     )
 }
 
+function Get-DeletedBranchReason {
+    return 'Its GitHub branch was deleted, and uploading would bring it back. Move the work to another branch, or run dev repos.'
+}
+
+function Test-RemoteBranchDeleted {
+    <#
+    .SYNOPSIS
+        Asks the remote whether a branch that was uploaded before is gone now.
+    .DESCRIPTION
+        The local copy of the remote's branches is only as new as the last sync.
+        Exit code 2 means the remote answered and has no such branch. When it
+        cannot be reached, the upload itself reports the problem.
+    #>
+    param(
+        [Parameter(Mandatory = $true)][string]$RepoPath,
+        [Parameter(Mandatory = $true)][string]$RemoteName,
+        [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Branch
+    )
+
+    if (-not $Branch -or -not (Test-RepositoryRefExists -RepoPath $RepoPath -Ref "refs/remotes/$RemoteName/$Branch")) { return $false }
+    return ((Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @('ls-remote', '--exit-code', '--heads', $RemoteName, "refs/heads/$Branch")).ExitCode -eq 2)
+}
+
 function Get-RepositoryBackupItem {
     <#
     .SYNOPSIS
@@ -194,8 +217,10 @@ function Get-RepositoryBackupItem {
     }
 
     # Usually a merged pull request. Pushing would bring the deleted branch back.
-    if (-not $blockReason -and -not $facts.IsDirty -and $unpushedCount -gt 0 -and $facts.UpstreamConfigured -and -not $facts.UpstreamExists) {
-        $blockReason = "Its GitHub branch was deleted, and $unpushedCount local commit(s) are not on GitHub. Run dev repos to repair it."
+    # A new clone of an empty repository looks the same, but has no remote branches at all.
+    if (-not $blockReason -and $needsPrimary -and $facts.UpstreamConfigured -and -not $facts.UpstreamExists) {
+        $known = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs @('for-each-ref', '--count=1', "refs/remotes/$($facts.RemoteName)")
+        if ($known.Output) { $blockReason = Get-DeletedBranchReason }
     }
 
     if (-not $blockReason -and ($unpushedCount -gt 0 -or $needsSecondary)) {

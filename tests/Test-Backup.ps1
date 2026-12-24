@@ -263,7 +263,9 @@ function Invoke-BackupFlow {
     # Runs commands/backup.ps1 in a child process, answering the prompt with Y.
     param([string]$Workspace)
 
-    return (& $flowRunner -NoProfile -ExecutionPolicy Bypass -File $flowHarness $ProjectRoot (Join-Path $flowRoot $Workspace) 2>&1 | Out-String)
+    $text = & $flowRunner -NoProfile -ExecutionPolicy Bypass -File $flowHarness $ProjectRoot (Join-Path $flowRoot $Workspace) 2>&1 | Out-String
+    $script:flowExit = $LASTEXITCODE
+    return $text
 }
 
 New-Item -ItemType Directory -Force -Path $flowRoot | Out-Null
@@ -278,6 +280,7 @@ foreach ($file in @('utils', 'ui', 'config', 'git', 'repo-git', 'repo-state', 'd
 $Config = [pscustomobject]@{ workspacePath = $args[1]; githubOwners = @('test'); autoBackupMessage = 'Auto backup' }
 function Read-Host { param($Prompt) if ($Prompt) { 'Y' } }
 . (Join-Path $DevToolsRoot 'commands\backup.ps1')
+exit $LASTEXITCODE
 '@
 
 try {
@@ -308,7 +311,8 @@ try {
     Assert-BackupEqual $detachedHead (Invoke-FlowGit $detached @('rev-parse', 'HEAD')) 'Backup: a detached repository is not committed'
     Assert-BackupTrue ($unsafeOutput -match 'merge conflicts' -and $unsafeOutput -match 'not on a branch') 'Backup: skipped repositories say why'
     Assert-BackupEqual 'two' (Invoke-FlowGit (Join-Path $flowRoot 'normal.git') @('show', 'main:file.txt')) 'Backup: other repositories are still backed up'
-    Assert-BackupTrue ($unsafeOutput -notmatch 'Backup complete') 'Backup: a run with skipped repositories is not called complete'
+    $unsafeCode = $script:flowExit
+    Assert-BackupTrue ($unsafeOutput -notmatch 'Backup complete' -and $unsafeCode -eq 1) 'Backup: a run with skipped repositories is not called complete and returns 1'
 
     # New files that look like secrets stop the repository, wherever they are.
     $leaky = New-FlowRepo 'secrets' 'leaky'
@@ -405,6 +409,58 @@ try {
     $goneRun = Invoke-BackupFlow 'gone'
     Assert-BackupTrue ($goneRun -match 'GitHub branch was deleted' -and $goneRun -notmatch 'No backup needed') 'Backup: a deleted GitHub branch is explained'
     Assert-BackupEqual '' (Invoke-FlowGit $mergedBare @('branch', '--list', 'feature')) 'Backup: a deleted GitHub branch is not recreated'
+    Assert-BackupEqual 1 $script:flowExit 'Backup: returns 1 when nothing could be backed up'
+
+    Set-Content -LiteralPath (Join-Path $merged 'file.txt') -Value 'three'
+    $null = Invoke-BackupFlow 'gone'
+    Assert-BackupEqual '' (Invoke-FlowGit $mergedBare @('branch', '--list', 'feature')) 'Backup: uncommitted changes do not bring a deleted branch back'
+
+    # The deletion happened after the last sync, so only GitHub knows about it.
+    $stale = New-FlowRepo 'stale' 'stale'
+    $staleBare = Join-Path $flowRoot 'stale.git'
+    $null = Invoke-FlowGit $stale @('checkout', '--quiet', '-b', 'feature')
+    $null = Invoke-FlowGit $stale @('push', '--quiet', '-u', 'origin', 'feature')
+    $null = Invoke-FlowGit $staleBare @('branch', '-D', 'feature')
+    Set-Content -LiteralPath (Join-Path $stale 'file.txt') -Value 'two'
+    $staleHead = Invoke-FlowGit $stale @('rev-parse', 'HEAD')
+    $staleRun = Invoke-BackupFlow 'stale'
+    Assert-BackupTrue ($staleRun -match 'GitHub branch was deleted' -and -not (Invoke-FlowGit $staleBare @('branch', '--list', 'feature'))) 'Backup: a branch deleted since the last sync is not recreated'
+    Assert-BackupEqual $staleHead (Invoke-FlowGit $stale @('rev-parse', 'HEAD')) 'Backup: nothing is committed for a deleted branch'
+
+    # A new clone of an empty repository is not a deleted branch.
+    $emptyBare = Join-Path $flowRoot 'empty.git'
+    git init --quiet --bare $emptyBare | Out-Null
+    $null = Invoke-FlowGit $emptyBare @('symbolic-ref', 'HEAD', 'refs/heads/main')
+    New-Item -ItemType Directory -Force -Path (Join-Path $flowRoot 'empty') | Out-Null
+    $empty = Join-Path $flowRoot 'empty/empty'
+    $null = Invoke-FlowGit $flowRoot @('clone', '--quiet', $emptyBare, $empty)
+    foreach ($pair in @(@('user.email', 'test@example.com'), @('user.name', 'Test'), @('commit.gpgsign', 'false'))) { $null = Invoke-FlowGit $empty (@('config') + $pair) }
+    Set-Content -LiteralPath (Join-Path $empty 'file.txt') -Value 'first'
+    $emptyRun = Invoke-BackupFlow 'empty'
+    Assert-BackupTrue ($emptyRun -match 'Backup complete' -and $script:flowExit -eq 0) 'Backup: the first upload to an empty repository works and returns 0'
+
+    # A merge commit can add a file that none of its parents had.
+    $evil = New-FlowRepo 'merge-secret' 'merge-secret'
+    $null = Invoke-FlowGit $evil @('checkout', '--quiet', '-b', 'side')
+    Set-Content -LiteralPath (Join-Path $evil 'side.txt') -Value 'side'
+    $null = Invoke-FlowGit $evil @('add', '.')
+    $null = Invoke-FlowGit $evil @('commit', '--quiet', '-m', 'side')
+    $null = Invoke-FlowGit $evil @('checkout', '--quiet', 'main')
+    Set-Content -LiteralPath (Join-Path $evil 'known.pem') -Value 'PLACEHOLDER'
+    $null = Invoke-FlowGit $evil @('add', '.')
+    $null = Invoke-FlowGit $evil @('commit', '--quiet', '-m', 'known')
+    $null = Invoke-FlowGit $evil @('push', '--quiet', 'origin', 'main')
+    $null = Invoke-FlowGit $evil @('checkout', '--quiet', 'side')
+    $null = Invoke-FlowGit $evil @('merge', '--no-commit', '--no-ff', 'main')
+    $null = Invoke-FlowGit $evil @('commit', '--quiet', '-m', 'clean merge')
+    Assert-BackupEqual 0 @(Get-UnpushedSecretFiles -RepoPath $evil).Count 'Backup: a merge that brings in a file GitHub already has is fine'
+    $null = Invoke-FlowGit $evil @('checkout', '--quiet', 'main')
+    $null = Invoke-FlowGit $evil @('merge', '--no-commit', '--no-ff', 'side')
+    Set-Content -LiteralPath (Join-Path $evil '.env') -Value 'PLACEHOLDER=1'
+    $null = Invoke-FlowGit $evil @('add', '.')
+    $null = Invoke-FlowGit $evil @('commit', '--quiet', '-m', 'merge')
+    $evilRun = Invoke-BackupFlow 'merge-secret'
+    Assert-BackupTrue ($evilRun -match 'look like secrets' -and (Invoke-FlowGit (Join-Path $flowRoot 'merge-secret.git') @('ls-tree', '--name-only', 'main')) -notmatch '\.env') 'Backup: a secret added by a merge commit is not pushed'
 }
 finally {
     Remove-Item -LiteralPath $flowRoot -Recurse -Force -ErrorAction SilentlyContinue
