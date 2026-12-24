@@ -110,6 +110,8 @@ function Get-UnpushedSecretFiles {
         Finds secret-looking files added by commits that were never pushed.
     .DESCRIPTION
         A file that was committed and later deleted is still in the history.
+        The second -c lists files that a merge commit itself added. Without it,
+        Git shows nothing for merges.
         -AllBranches matches the secondary push, which sends every branch.
         -RemoteName skips only commits that this remote already has. Empty skips none.
         Without it, commits on any remote are skipped.
@@ -125,7 +127,7 @@ function Get-UnpushedSecretFiles {
     elseif ($RemoteName) { $range += @('--not', "--remotes=$RemoteName") }
 
     $result = Invoke-DevToolsGit -RepoPath $RepoPath -GitArgs (
-        @('-c', 'core.quotepath=false', 'log') + $range + @('--diff-filter=ACR', '--name-only', '--format=')
+        @('-c', 'core.quotepath=false', 'log') + $range + @('-c', '--diff-filter=ACR', '--name-only', '--format=')
     )
 
     return @(
