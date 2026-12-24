@@ -20,7 +20,7 @@ DevTools uses GitHub milestones to group related work. Create these milestones m
 
 ## v0.5.0 — Repository Intelligence
 
-**Status:** Current release.
+**Status:** Shipped.
 
 **Shipped:**
 

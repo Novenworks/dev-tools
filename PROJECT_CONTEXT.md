@@ -1,6 +1,6 @@
 # DevTools — Project Context
 
-**Version:** v1.0.0 (see `VERSION`)  
+**Version:** v1.0.1 (see `VERSION`)  
 **Status:** Active Development  
 **Repository:** https://github.com/Novenworks/dev-tools  
 **Product:** DevTools  
@@ -291,7 +291,7 @@ VERSION                    Single source for version string
 | `reports/repositories/latest.txt` | Pasteable repository diagnostic report | No (gitignored) |
 | `config.example.json` | Template for new installs | Yes |
 
-Settings: `workspacePath`, `githubOwners`, `defaultEditor`, `autoBackupMessage`, `autoUpdate` (reserved), `deployments` (optional).
+Settings: `workspacePath`, `githubOwners`, `defaultEditor`, `autoBackupMessage`, `autoUpdate` (reserved). Optional: `syncConcurrency`, `deployments`, `backup`, `workspaceProfiles`, `activeWorkspace`.
 
 Existing `config.json` files must keep loading. New sections are optional and receive safe defaults when missing.
 
@@ -374,20 +374,11 @@ If not, add a GitHub Issue to the backlog instead of expanding the current miles
 
 ## Current Priorities
 
-**Highest**
+The approved roadmap is complete. What is left:
 
-- v0.5.x stabilization: measure sync wall-clock against the real ~300-repository workspace now that fetching is parallel, README screenshots, clean install validation
-- Documentation sync with shipped features
-- Keep CI green
-
-**Medium**
-
-- Parallel inspection, only if the sequential inspect phase (about 5 git calls per repository) becomes the dominant cost now that fetching is parallel
-- Polish Recent Projects, Project Info, and Quick Actions based on feedback
-
-**Lower**
-
-- Themes
+- Keep CI green, and fix reported problems
+- Check on real desktops what CI cannot see: new terminal windows, editors opening, and real GitHub and Vercel accounts. See [the smoke test](docs/testing/smoke-test.md)
+- The desktop app plan waits for the owner. See [docs/completion-checklist.md](docs/completion-checklist.md#held-for-the-owner)
 
 ---
 
