@@ -36,7 +36,7 @@ continue the work. Update it in the same pull request as the change.
 
 | Requirement | Status | How it was checked |
 | --- | --- | --- |
-| Installation package on GitHub Releases | Done | `release.yml` publishes the zip that it tested |
+| Installation package on GitHub Releases | Done | [v1.0.0](https://github.com/Novenworks/dev-tools/releases/tag/v1.0.0). `release.yml` publishes the zip that it tested. The published file was downloaded, matched its checksum, and was installed and removed on Linux |
 | Security policy review | Done | [SECURITY.md](../SECURITY.md) |
 | Release checklist | Done | [releasing.md](releasing.md) |
 | Complete documentation | Done | Links checked. README, installation, commands, configuration, testing, releasing |
@@ -48,7 +48,7 @@ continue the work. Update it in the same pull request as the change.
 | Plugin system | Done | `Test-Workspace.ps1`, [docs/plugins.md](plugins.md) |
 | Project summaries | Done | `Test-Workspace.ps1`. The Claude Code call itself is mocked in tests |
 | macOS and Linux | Done | Full test suite and clean install in CI on both |
-| Landing page | Done | `website/`. Checked at 14 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](design/website.md) |
+| Landing page | Done | https://devtools-by-novenworks.vercel.app, from `website/`. Checked at 14 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](design/website.md) |
 
 ## Held for the owner
 
