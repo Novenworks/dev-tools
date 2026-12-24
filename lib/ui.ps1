@@ -160,11 +160,16 @@ function ShowScreenDescription {
     Write-Host ''
 }
 
+function Clear-Screen {
+    # Without a console, as in "dev home > file", Windows has no screen to clear and Clear-Host fails.
+    if (-not [Console]::IsOutputRedirected) { Clear-Host }
+}
+
 function ShowHomeLanding {
     param([switch]$Clear)
 
     if ($Clear) {
-        Clear-Host
+        Clear-Screen
     }
 
     Write-Host (Get-ProductTitle) -ForegroundColor Cyan
@@ -208,7 +213,7 @@ function ShowContextHeader {
     param([switch]$Clear)
 
     if ($Clear) {
-        Clear-Host
+        Clear-Screen
     }
 
     Write-Host (Get-ProductTitle) -ForegroundColor Cyan

@@ -475,7 +475,9 @@ try {
 
     # Settings explain a value that cannot be saved, and keep the old one.
     $run = Invoke-DevToolsProcess -Arguments @('settings') -Answers @('2', ',', '', '6')
-    Assert-True ($run.Text -match 'Not saved: At least one GitHub owner' -and $run.Text -notmatch 'Exception:|config\.ps1:') 'Settings: an empty owner is explained'
+    $explained = $run.Text -match 'Not saved: At least one GitHub owner' -and $run.Text -notmatch 'Exception|\.ps1:'
+    if (-not $explained) { Write-Host $run.Text }
+    Assert-True $explained 'Settings: an empty owner is explained'
     $run = Invoke-DevToolsProcess -Arguments @('settings') -Answers @('1', (Join-Path $site.FullName 'package.json/below-a-file'), '', '6')
     Assert-True ($run.Text -match 'Not saved:') 'Settings: a folder that cannot be created is explained'
     $saved = Get-DevToolsConfig

@@ -17,6 +17,7 @@ Update if you use `dev publish` or `dev backup`: 1.0.0 could upload a secret in 
 - `backup`, `clone`, `sync`, `info`, `inventory`, and `open` return 1 when they fail or leave something undone, as documented. Scripts that call them may now see failures that were hidden before. See [Compatibility](docs/commands.md#compatibility)
 - Doctor and Home notice when your editor is not installed
 - `dev settings` and setup explain a missing owner or an impossible folder instead of showing a PowerShell error
+- Redirecting a screen to a file on Windows, as in `dev home > home.txt`, no longer adds errors about the console
 - Status icons are emoji in Windows Terminal and VS Code, as documented. `DEVTOOLS_ASCII=1` turns them off
 
 ## v1.0.0
