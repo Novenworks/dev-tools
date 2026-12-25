@@ -1,69 +1,144 @@
-// The page is complete without this file. It adds the sync demo, the folders, the command tabs, and copy buttons.
+// The page is complete without this file. It adds the sync demo and the copy buttons.
+import { threads, points, STEPS } from '/threads.js';
+
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-
-// Sync demo: each folder waits, is checked, and shows its recorded result.
 const run = document.getElementById('run');
-if (run) {
-  const folders = [...document.querySelectorAll('.f')];
-  const result = document.getElementById('result');
-  const summary = result.textContent;
+if (run) loom();
 
-  const sync = async () => {
-    run.disabled = true;
-    folders.forEach((folder) => folder.classList.add('waiting'));
-    result.textContent = `Checking ${folders.length} projects`;
-    await wait(calm.matches ? 0 : 500);
-    for (const folder of folders) {
-      if (!calm.matches) {
-        folder.classList.add('checking');
-        await wait(170);
-      }
-      folder.classList.remove('waiting', 'checking');
-      if (!calm.matches) await wait(folder.classList.contains('updated') ? 420 : 90);
+function loom() {
+  const box = document.getElementById('threads');
+  const result = document.getElementById('result');
+  const summary = result.innerHTML;
+  const canvas = box.appendChild(document.createElement('canvas'));
+  const pen = canvas.getContext('2d');
+  const LENGTH = 3400;
+  let width, height, paths, clock = calm.matches ? LENGTH : 0, started = 0, pointer = null;
+
+  const measure = () => {
+    const scale = Math.min(devicePixelRatio || 1, 3);
+    ({ width, height } = box.getBoundingClientRect());
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    pen.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    const root = run.offsetWidth - 8;
+    paths = threads.map((thread) => points(thread, width, height, root));
+    draw();
+  };
+
+  const ease = (t) => 1 - (1 - t) ** 3;
+  const part = (from, length) => Math.min(1, Math.max(0, (clock - from) / length));
+
+  // Follow a path from one share of its length to another.
+  const follow = (path, from, to) => {
+    const at = (share) => {
+      const spot = Math.min(share * STEPS, STEPS - 1e-6);
+      const [a, b] = [path[Math.floor(spot)], path[Math.floor(spot) + 1]];
+      return [a[0] + (b[0] - a[0]) * (spot % 1), a[1] + (b[1] - a[1]) * (spot % 1)];
+    };
+    pen.moveTo(...at(from));
+    for (let step = Math.floor(from * STEPS) + 1; step < to * STEPS; step++) pen.lineTo(...path[step]);
+    const end = at(to);
+    pen.lineTo(...end);
+    return end;
+  };
+
+  function draw() {
+    pen.clearRect(0, 0, width, height);
+    const thin = Math.max(0.55, Math.min(1.5, width / 900));
+    // Current ones first, updated ones over them, and the ones left alone on top.
+    for (const layer of ['current', 'updated', 'kept']) {
+      threads.forEach((thread, index) => {
+        const kind = thread.kept ? 'kept' : thread.behind ? 'updated' : 'current';
+        if (kind !== layer) return;
+        // The signal leaves the command from left to right, about eight projects at a time.
+        const leave = 150 + thread.at * 1500;
+        const signal = part(leave, 700);
+        const arrive = kind === 'updated' ? ease(part(leave + 600, 800)) : 0;
+        const top = 1 - thread.short * (1 - arrive);
+        const path = paths[index];
+
+        pen.beginPath();
+        const tip = follow(path, 0, top);
+        pen.lineWidth = kind === 'current' ? thin : thin * 1.35;
+        pen.strokeStyle = kind === 'kept' ? '#ffee3d' : kind === 'current' ? 'rgba(185,198,221,.5)' : arrive > 0 ? '#fff' : 'rgba(255,255,255,.72)';
+        pen.stroke();
+
+        if (signal > 0 && signal < 1) {
+          pen.beginPath();
+          follow(path, Math.max(0, signal * top - 0.16), signal * top);
+          pen.lineWidth = thin * 1.6;
+          pen.strokeStyle = '#7de8f0';
+          pen.stroke();
+        }
+        if (kind === 'kept' || (kind === 'updated' && arrive < 1)) {
+          pen.beginPath();
+          pen.arc(tip[0], Math.max(tip[1], thin * 2.2), thin * (kind === 'kept' ? 2.4 : 1.7), 0, 7);
+          pen.fillStyle = kind === 'kept' ? '#ffee3d' : '#fff';
+          pen.fill();
+        }
+      });
     }
-    result.textContent = summary;
+    if (pointer !== null) label();
+  }
+
+  // Point at a thread to see which project it is.
+  function label() {
+    const thread = threads.reduce((best, other) => (Math.abs(other.at * width - pointer) < Math.abs(best.at * width - pointer) ? other : best));
+    const state = thread.kept ? 'unsaved work, left alone' : thread.behind ? (clock < LENGTH ? '1 commit behind' : 'updated, 1 commit') : 'already current';
+    const text = `project-${String(thread.number).padStart(3, '0')}: ${state}`;
+    pen.beginPath();
+    follow(paths[thread.number - 1], 0, 1 - (thread.kept || clock < LENGTH ? thread.short : 0));
+    pen.lineWidth = 3;
+    pen.strokeStyle = thread.kept ? '#ffee3d' : '#7de8f0';
+    pen.stroke();
+    pen.font = '14px "DevTools Mono", monospace';
+    const wide = pen.measureText(text).width + 20;
+    const left = Math.min(Math.max(thread.at * width - wide / 2, 0), width - wide);
+    pen.fillStyle = thread.kept ? '#ffee3d' : '#fff';
+    pen.fillRect(left, 16, wide, 30);
+    pen.fillStyle = '#012456';
+    pen.fillText(text, left + 10, 36);
+  }
+
+  const frame = (now) => {
+    started ||= now;
+    clock = Math.min(now - started, LENGTH);
+    draw();
+    if (clock < LENGTH) return requestAnimationFrame(frame);
+    result.innerHTML = summary;
     run.disabled = false;
+  };
+  const sync = () => {
+    if (calm.matches) { result.innerHTML = ''; setTimeout(() => { result.innerHTML = summary; }, 60); return; }
+    run.disabled = true;
+    result.textContent = 'Checking 300 projects';
+    started = 0;
+    requestAnimationFrame(frame);
   };
   run.addEventListener('click', () => {
     // Announce results only to people who asked for them.
     result.setAttribute('role', 'status');
     sync();
   });
-  if (!calm.matches && scrollY < 200) sync();
-}
 
-// Folders open one at a time.
-const lids = [...document.querySelectorAll('.f button')];
-lids.forEach((lid) => lid.addEventListener('click', () => {
-  const open = lid.getAttribute('aria-expanded') !== 'true';
-  lids.forEach((other) => other.setAttribute('aria-expanded', String(other === lid && open)));
-}));
-
-// Command tabs, with the arrow keys that screen reader and keyboard users expect.
-const tabs = [...document.querySelectorAll('[role=tab]')];
-const select = (tab) => tabs.forEach((other) => {
-  const on = other === tab;
-  other.setAttribute('aria-selected', String(on));
-  other.tabIndex = on ? 0 : -1;
-  document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
-});
-tabs.forEach((tab, at) => {
-  tab.addEventListener('click', () => select(tab));
-  tab.addEventListener('keydown', (event) => {
-    const to = { ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at - 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
-    if (to === undefined) return;
-    event.preventDefault();
-    const next = tabs[(to + tabs.length) % tabs.length];
-    select(next);
-    next.focus();
+  canvas.addEventListener('pointermove', (event) => {
+    const area = canvas.getBoundingClientRect();
+    pointer = event.clientX - area.left;
+    if (event.clientY - area.top > height * 0.6) pointer = null;
+    if (!run.disabled) draw();
   });
-});
+  canvas.addEventListener('pointerleave', () => { pointer = null; if (!run.disabled) draw(); });
+  new ResizeObserver(measure).observe(box);
+  measure();
+  // Show the uneven start for a moment, then sync once.
+  if (!calm.matches && scrollY < 200) { run.disabled = true; result.textContent = '100 projects have something new waiting.'; setTimeout(sync, 1100); }
+  else { clock = LENGTH; draw(); }
+}
 
 document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
   const code = document.getElementById(button.dataset.copy);
   try {
-    await navigator.clipboard.writeText(code.textContent);
+    await navigator.clipboard.writeText(code.textContent.replace(/\u00a0/g, ' '));
     button.textContent = 'Copied';
   } catch {
     getSelection().selectAllChildren(code);
