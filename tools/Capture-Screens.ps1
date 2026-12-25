@@ -101,6 +101,15 @@ $config.defaultEditor = 'explorer'
 $config | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tool 'config.json') -Encoding UTF8
 
 $screens = [ordered]@{}
+
+# What the usual script prints for the same folder: git pull in every project. It runs on a copy,
+# because it changes the project that is behind.
+$copy = Join-Path $tool 'loop'
+Copy-Item -LiteralPath $Workspace -Destination $copy -Recurse
+$screens['loop'] = @(foreach ($folder in Get-ChildItem -LiteralPath $copy -Directory) {
+    foreach ($text in (& git -C $folder.FullName pull 2>&1)) { , @(@{ t = "$text"; c = '' }) }
+})
+
 foreach ($entry in @(
     @{ Name = 'home'; Command = 'home'; Answers = @('4') }
     @{ Name = 'doctor'; Command = 'doctor'; Answers = @('n', 'n', 'n', 'n') }
@@ -112,6 +121,8 @@ foreach ($entry in @(
     @{ Name = 'info'; Command = 'info storefront'; Answers = @('9') }
     @{ Name = 'start'; Command = 'start storefront'; Answers = @('n') }
     @{ Name = 'publish'; Command = 'publish client-portal'; Answers = @('Restyle the sign-in page', 'n') }
+    @{ Name = 'summary'; Command = 'summary docs-site'; Answers = @('') }
+    @{ Name = 'backup'; Command = 'backup'; Answers = @('n') }
 )) {
     $part = Join-Path $tool "$($entry.Name).json"
     ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command | Out-Null
