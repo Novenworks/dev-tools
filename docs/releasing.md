@@ -5,9 +5,10 @@ A release is published by GitHub Actions when a new number in `VERSION` reaches 
 ## Before the pull request
 
 - [ ] Change `VERSION`.
-- [ ] Rename `## Unreleased` in `CHANGELOG.md` to `## v<version>`. This text becomes the release notes.
+- [ ] Rename `## Unreleased` in `CHANGELOG.md` to `## v<version>`, and put the date in italics below it, such as `*24 December 2026*`. This text becomes the release notes.
 - [ ] Update the version in `README.md`, `PROJECT_CONTEXT.md`, and `softwareVersion` in `website/index.html`.
 - [ ] Record new screenshots when a screen changed. See [screenshots](screenshots/README.md).
+- [ ] Run `node tools/render-docs.mjs`, which writes the website pages for the docs, changelog, and roadmap.
 - [ ] Update [completion-checklist.md](completion-checklist.md).
 - [ ] Read [SECURITY.md](../SECURITY.md) again when DevTools connects to something new, runs something new, or stores something new.
 

@@ -1,0 +1,96 @@
+/* Documentation, changelog, and roadmap. Uses the colors and type of site.css. */
+.read .top { border-bottom: 2px solid var(--cyan); }
+.read h1 { padding: 0; font-size: clamp(2.6rem, 6.5vw, 5rem); line-height: 1; font-stretch: 94%; letter-spacing: -.04em; container-type: normal; text-wrap: balance; }
+.read .offer { width: auto; max-width: 40rem; margin-top: 1.25rem; font-size: 1.25rem; line-height: 1.45; }
+.read footer { padding-top: clamp(3rem, 5vw, 4.5rem); }
+.read footer .actions { margin-top: 0; }
+.read footer nav { margin-top: 2.5rem; }
+
+/* A guide, with the list of pages beside it */
+.guide { padding-block: clamp(2.5rem, 5vw, 5rem); }
+.guide main { min-width: 0; }
+article > * { max-width: 44rem; }
+article > h1 + p { margin-top: 1.5rem; font-size: 1.25rem; line-height: 1.45; }
+article h2 { margin-top: 4rem; font-size: clamp(1.7rem, 3vw, 2.25rem); line-height: 1.1; letter-spacing: -.03em; }
+article h3 { margin-top: 2.5rem; }
+article h4 { margin: 2rem 0 0; font-size: 1.125rem; font-weight: 600; }
+article p, article ul, article ol, article .table, article pre, article blockquote { margin-top: 1.15rem; }
+article li p, article li pre { margin-top: .6rem; }
+article ol { list-style: decimal; }
+article ul, article ol { padding-left: 1.4rem; }
+article li + li { margin-top: .4rem; }
+article blockquote { margin-inline: 0; padding-left: 1.25rem; border-left: 3px solid var(--blue); }
+.shot { display: block; margin-block: .6rem; overflow-x: auto; }
+article img { display: block; width: 100%; min-width: 44rem; height: auto; }
+article > p:has(img) { max-width: 54rem; }
+article pre { position: relative; padding: 1.1rem 1.25rem; font-size: .9375rem; max-width: 54rem; }
+article pre code { font-size: 1em; }
+article :not(pre) > code { padding: .08em .3em; background: #dcdfe9; border-radius: 3px; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+article .copy { position: absolute; right: 0; top: 0; min-width: 4.75rem; padding: .55rem .8rem; border: 0; background: var(--deep); color: #fff; font: 600 .875rem/1.4 "DevTools Sans", sans-serif; }
+article .copy:hover { background: #fff; color: var(--blue); }
+article pre:has(.copy) { padding-right: 6rem; white-space: pre-wrap; }
+.table { max-width: 54rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45; }
+th, td { padding: .7rem 1.25rem .7rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid #b9bccb; }
+th { font-weight: 600; border-color: var(--blue); }
+td:first-child code { white-space: nowrap; }
+@media (max-width: 47.99rem) {
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  table, tbody, tr, td { display: block; }
+  tr { padding-block: .85rem; border-bottom: 1px solid #b9bccb; } .dark tr { border-color: #3a5684; }
+  td { padding: 0; border: 0; } td + td { margin-top: .25rem; } td:empty { display: none; }
+  td:first-child code { white-space: normal; }
+  td[data-label]::before { content: attr(data-label) ": "; color: var(--quiet); } .dark td::before { color: var(--soft); }
+}
+.near { display: flex; justify-content: space-between; gap: 1.5rem; max-width: 54rem; margin-top: 5rem; padding-top: 1.25rem; border-top: 2px solid var(--blue); font-weight: 600; font-size: 1.25rem; }
+.near a { text-decoration: none; } .near a:hover { text-decoration: underline; }
+.near a:last-child { text-align: right; }
+.near a span { display: block; font-weight: 400; font-size: 1rem; color: var(--quiet); }
+.edit { margin-top: 2.5rem; font-size: 1rem; }
+.jump { margin-bottom: 1.5rem; }
+.pages { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid #b9bccb; }
+.pages a { display: block; padding-block: .35rem; text-decoration: none; }
+.pages a:hover { text-decoration: underline; }
+.pages > ol > li > [aria-current] { font-weight: 700; }
+.pages ol ol { margin: .1rem 0 .7rem; padding-left: 1rem; border-left: 2px solid var(--blue); font-size: 1rem; line-height: 1.35; }
+@media (min-width: 48rem) { article p > code, article li > code { white-space: nowrap; } }
+@media (min-width: 64rem) {
+  .guide { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: clamp(3rem, 6vw, 7rem); }
+  .jump { display: none; }
+  .pages { position: sticky; top: 2rem; align-self: start; max-height: calc(100vh - 4rem); overflow-y: auto; margin: 0; padding: .4rem 0 0; border: 0; }
+}
+
+/* Changelog and roadmap: sections along one thread */
+.dark { background: var(--blue); color: #fff; }
+.log, .road { padding-block: clamp(3rem, 7vw, 6.5rem) 2rem; }
+.log > section, .road > section { position: relative; display: grid; gap: 1.25rem; margin-top: 0; padding: 0 0 clamp(3.5rem, 7vw, 6rem) 2.5rem; }
+.log > .offer { margin-bottom: clamp(3rem, 6vw, 5.5rem); }
+.log > section::before, .road > section::before { content: ""; position: absolute; left: 7px; top: 1.2rem; bottom: -1.2rem; border-left: 3px solid #fff; }
+.log > section:last-of-type::before { bottom: 0; }
+.log > section::after, .road > section::after { content: ""; position: absolute; left: 0; top: 1.05rem; width: 17px; height: 17px; border-radius: 50%; background: #fff; }
+.log > section:first-of-type::after { background: var(--cyan); }
+.log h2 { font-size: clamp(3rem, 7vw, 6rem); line-height: .8; letter-spacing: -.05em; }
+.log h2 a { text-decoration: none; } .log h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+.log time { display: block; margin-top: 1.1rem; color: var(--soft); }
+.dark .text { max-width: 44rem; }
+.dark .text > :first-child { margin-top: 0; }
+.dark .text h3 { margin-top: 2.25rem; }
+.dark .text p, .dark .text ul, .dark .text .table { margin-top: .9rem; }
+.dark .text ul { padding-left: 1.15rem; }
+.dark .text li + li { margin-top: .55rem; }
+.dark .text li::marker { color: var(--soft); }
+.dark :not(pre) > code { color: var(--cyan); overflow-wrap: anywhere; }
+.dark th, .dark td { border-color: #3a5684; }
+.dark .edit { color: var(--soft); }
+.road .intro { max-width: 44rem; margin-bottom: clamp(3rem, 6vw, 5.5rem); }
+.road .intro p { margin-top: 1.25rem; font-size: 1.25rem; line-height: 1.45; }
+.road h2 { font-size: clamp(2.2rem, 4.6vw, 4rem); }
+.road .part-now::after { background: var(--cyan); }
+.road .part-ideas::before { border-left-style: dashed; border-color: var(--soft); }
+.road .part-ideas::after { background: var(--blue); border: 3px solid var(--soft); }
+.road .part-not-planned::before, .road .part-not-planned::after { display: none; }
+.road .part-done::before { bottom: 0; }
+@media (min-width: 64rem) {
+  .log > section, .road > section { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; padding-left: 4rem; }
+  .log header { position: sticky; top: 2.5rem; align-self: start; }
+}

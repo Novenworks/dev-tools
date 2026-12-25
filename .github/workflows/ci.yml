@@ -57,6 +57,19 @@ jobs:
         shell: pwsh
         run: ./tests/Test-DevTools.ps1
 
+  # The website shows the Markdown files. This fails when a page is out of date or a link leads nowhere.
+  website:
+    name: Website matches the docs
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compare
+        run: node tools/render-docs.mjs --check
+
   # Builds the release zip and uses it like a new user would.
   clean-install:
     name: Clean install (${{ matrix.os }}, ${{ matrix.shell }})

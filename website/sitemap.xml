@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://devtools-by-novenworks.vercel.app/</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/everyday</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/installation</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/commands</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/configuration</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/plugins</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/deployments</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/troubleshooting</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/faq</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/docs/security</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/changelog</loc></url>
+  <url><loc>https://devtools-by-novenworks.vercel.app/roadmap</loc></url>
 </urlset>

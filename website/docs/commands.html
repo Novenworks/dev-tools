@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Commands: DevTools</title>
+<meta name="description" content="Every DevTools command, what it changes, and what it never does.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/commands">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Commands: DevTools">
+<meta property="og:description" content="Every DevTools command, what it changes, and what it never does.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/commands">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/commands.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Commands</h1>
+<p>Every command, what it changes, and what it never does. New here? Start with <a href="/docs/everyday">everyday use</a>.</p>
+<h2 id="compatibility">Compatibility</h2>
+<p>From version 1.0 until 2.0:</p>
+<ul><li>Commands, their arguments, and their aliases keep working.</li><li>A command that succeeds returns exit code 0. One that fails or leaves something undone returns another number. Answering no to a question is not a failure.</li><li>Commands that only report, such as <code>dev status</code> and <code>dev doctor</code>, return 0 when the report was made, whatever it says.</li><li><code>dev sync</code> returns 1 when a repository is still behind GitHub or could not be checked. Local changes and commits you have not uploaded are not a failure.</li><li><code>config.json</code>, <code>.devtools.json</code>, and plugin manifests that work today keep working. New settings are optional.</li></ul>
+<p>The text on screen and the order of menus can change. Scripts should use commands and exit codes.</p>
+<h2 id="command-index">Command index</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Description"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>dev</code></td><td>Home dashboard (default)</td></tr><tr><td><code>dev home</code></td><td>Home dashboard</td></tr><tr><td><code>dev menu</code></td><td>Main menu</td></tr><tr><td><code>dev quick</code></td><td>Quick Actions</td></tr><tr><td><code>dev recent</code></td><td>Open a recent project</td></tr><tr><td><code>dev info</code></td><td>Inspect a project</td></tr><tr><td><code>dev open</code></td><td>Search and open a project</td></tr><tr><td><code>dev open &lt;name&gt; --with &lt;editor&gt;</code></td><td>Open with another editor, this time only</td></tr><tr><td><code>dev favorites</code></td><td>Favorite projects</td></tr><tr><td><code>dev favorites add|remove &lt;name&gt;</code></td><td>Change your favorites</td></tr><tr><td><code>dev start [name]</code></td><td>Open a project with its editor, dev server, and docs</td></tr><tr><td><code>dev start &lt;name&gt; --workflow &lt;workflow&gt;</code></td><td>Run a named list of steps</td></tr><tr><td><code>dev profile [name]</code></td><td>Set the editor, dev server, docs, notes, and start steps of a project</td></tr><tr><td><code>dev summary [name]</code></td><td>Summarize recent work from local Git history</td></tr><tr><td><code>dev summary &lt;name&gt; --ai</code></td><td>The same, written by Claude Code. Asks before anything is sent</td></tr><tr><td><code>dev publish [name]</code></td><td>Commit, upload, and open a pull request, one step at a time</td></tr><tr><td><code>dev workspace</code></td><td>Saved workspaces</td></tr><tr><td><code>dev workspace list</code></td><td>List them</td></tr><tr><td><code>dev workspace use|add|save|remove &lt;name&gt;</code></td><td>Switch, create, save the current one, or remove</td></tr><tr><td><code>dev plugins</code></td><td>Plugins. See <a href="/docs/plugins">plugins</a></td></tr><tr><td><code>dev doctor</code></td><td>Development environment check</td></tr><tr><td><code>dev test</code></td><td>Automated validation suite</td></tr><tr><td><code>dev self</code></td><td>DevTools self-management menu</td></tr><tr><td><code>dev self test</code></td><td>Same as <code>dev test</code></td></tr><tr><td><code>dev self update</code></td><td>Safely pull DevTools updates</td></tr><tr><td><code>dev self version</code></td><td>Show DevTools version</td></tr><tr><td><code>dev self doctor</code></td><td>Diagnose DevTools installation</td></tr><tr><td><code>dev self info</code></td><td>Show install and Git details</td></tr><tr><td><code>dev self install</code></td><td>Add DevTools to user PATH</td></tr><tr><td><code>dev self uninstall</code></td><td>Remove DevTools from user PATH</td></tr><tr><td><code>dev self path</code></td><td>PATH and launcher diagnostics</td></tr><tr><td><code>dev configure</code></td><td>Guided setup wizard</td></tr><tr><td><code>dev settings</code></td><td>Change preferences</td></tr><tr><td><code>dev clone</code></td><td>Clone missing repositories</td></tr><tr><td><code>dev sync</code></td><td>Refresh GitHub state and safely fast-forward repositories</td></tr><tr><td><code>dev update</code></td><td>Alias for <code>dev sync</code> (kept for existing scripts)</td></tr><tr><td><code>dev status</code></td><td>Repository Health overview</td></tr><tr><td><code>dev repos</code></td><td>Repository maintenance menu</td></tr><tr><td><code>dev inventory [--export]</code></td><td>List every folder in the workspace without contacting GitHub. See <a href="https://github.com/Novenworks/dev-tools/blob/main/docs/workspace-inventory.md">workspace inventory</a></td></tr><tr><td><code>dev backup</code></td><td>Safe backup workflow (pushes GitHub, plus a secondary remote if configured)</td></tr><tr><td><code>dev backup setup</code></td><td>Configure an optional secondary backup remote (GitLab or Bitbucket)</td></tr><tr><td><code>dev backup status</code></td><td>Show which repositories have a secondary backup remote configured</td></tr><tr><td><code>dev deploy</code></td><td>Deployment Manager (Vercel)</td></tr><tr><td><code>dev deploy audit</code></td><td>Compare GitHub repositories against Vercel (read-only)</td></tr><tr><td><code>dev deploy plan</code></td><td>Preview exactly what sync would create (read-only)</td></tr><tr><td><code>dev deploy sync</code></td><td>Create missing Vercel projects after confirmation</td></tr><tr><td><code>dev deploy verify</code></td><td>Check production deployments (read-only)</td></tr><tr><td><code>dev deploy status</code></td><td>Show deployment settings and readiness (read-only)</td></tr><tr><td><code>dev deploy help</code></td><td>Deployment Manager help</td></tr><tr><td><code>dev help</code></td><td>Beginner-friendly help</td></tr></tbody></table></div>
+<p>Commands under <strong><code>dev self</code></strong> manage DevTools itself. They do not replace <code>dev doctor</code>, which checks your general development environment.</p>
+<h2 id="core-navigation">Core navigation</h2>
+<h3 id="quick-actions">Quick Actions</h3>
+<p>Menu options:</p>
+<ol><li>Open Recent Project  </li><li>Open Project Search  </li><li>Repository Health  </li><li>Sync Repositories  </li><li>Clone Missing Repositories  </li><li>Repository Maintenance  </li><li>Favorites  </li><li>Start a Project  </li><li>Main Menu  </li><li>Exit  </li></ol>
+<p>Returns to Quick Actions after each action unless you choose Main Menu or Exit.</p>
+<h3 id="main-menu">Main Menu</h3>
+<p>Includes Home, Quick Actions, Recent Projects, Project Info, Doctor, Configure, Settings, Clone, Sync repositories, Repository health, Repository maintenance, Backup, Open project, Deployment Manager, Favorites, Start, Summary, Profile, Publish, Workspaces, Plugins, Help, and Exit (23 options).</p>
+<h2 id="backup">Backup</h2>
+<p><code>dev backup</code> covers uncommitted changes and commits that were never pushed. It lists every file first, up to 20 per repository, then asks. A repository is skipped, with the reason shown, when it has conflicts, an unfinished merge, rebase, cherry-pick, revert or bisect, no current branch, a branch that was deleted on GitHub (checked again right before the upload), or files whose names look like secrets (<code>.env</code>, <code>*.pem</code>, <code>id_rsa</code> and similar). The secret check reads names, not contents.</p>
+<p>GitHub (<code>origin</code>) is always the primary remote. You may optionally configure <strong>one</strong> secondary remote — GitLab or Bitbucket — conventionally named <code>backup</code>. <code>dev backup</code> pushes to both independently: a failed secondary push never marks a successful GitHub push as failed, and repositories with no <code>backup</code> remote behave exactly as before. See <a href="/docs/configuration#backup-settings">configuration</a> for the config section and setup details.</p>
+<h2 id="repository-intelligence">Repository Intelligence</h2>
+<p>DevTools treats repository management as five steps rather than a bare <code>git pull</code>:</p>
+<p><strong>fetch → inspect → classify → safely update → report.</strong></p>
+<p>One shared repository state model powers Repository Health, Sync, Project Info, repair, and reports,
+so every screen agrees about what a repository's situation actually is.</p>
+<h3 id="local-status-vs-refreshed-status">Local status vs refreshed status</h3>
+<div class="table" tabindex="0" role="group" aria-label="Table: Mode, What it does, Used by"><table><thead><tr><th>Mode</th><th>What it does</th><th>Used by</th></tr></thead><tbody><tr><td><strong>Local status</strong></td><td data-label="What it does">Reads current refs only. Fast, no network.</td><td data-label="Used by"><code>dev status</code> on open, Project Info, Repository Actions</td></tr><tr><td><strong>Refreshed status</strong></td><td data-label="What it does">Runs <code>git fetch --prune</code> first, so behind/diverged/deleted-upstream states are accurate.</td><td data-label="Used by"><code>dev sync</code>, Repository Health after choosing <strong>R</strong>, upstream repair, report export</td></tr></tbody></table></div>
+<p><code>git fetch --prune</code> is read-only. It updates remote-tracking refs and removes refs whose remote
+branch was deleted. It never touches your working tree, your branches, or your history.</p>
+<h3 id="dev-sync"><code>dev sync</code></h3>
+<p>Sync refreshes GitHub state for every repository, classifies it, and updates only what is provably safe.</p>
+<p>A repository is updated automatically <strong>only</strong> when all of these are true:</p>
+<ul><li>It is a valid Git repository with a reachable remote</li><li>The fetch succeeded</li><li>HEAD is on a branch (not detached)</li><li>No merge, rebase, cherry-pick, or revert is in progress</li><li>There are no conflicts</li><li>The working tree is clean</li><li>A valid upstream branch exists</li><li>The branch is not ahead and not diverged</li><li>The branch is behind by at least one commit</li></ul>
+<p>The update itself is fast-forward only, so bulk sync never creates a merge commit.</p>
+<p>Output stays compact for large workspaces:</p>
+<pre tabindex="0"><code>* Updated: MyProject (4 commits)
+. Current: AnotherProject
+! Skipped: OldDemo - local changes
+! Skipped: AgentBranch - origin/claude/rebuild-homepage no longer exists</code></pre>
+<p>Progress is shown as <code>[42/298] Refreshed bella-demo</code> during the refresh phase and
+<code>[42/298] Checking bella-demo...</code> while repositories are inspected. A failure in one repository
+never stops the batch.</p>
+<h3 id="sync-speed-and-concurrency">Sync speed and concurrency</h3>
+<p>Sync runs in two phases:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Phase, What it does, Parallel?"><table><thead><tr><th>Phase</th><th>What it does</th><th>Parallel?</th></tr></thead><tbody><tr><td>Refresh</td><td data-label="What it does"><code>git fetch --prune</code> per repository</td><td data-label="Parallel?"><strong>Yes</strong> - up to <code>syncConcurrency</code> at once</td></tr><tr><td>Inspect and update</td><td data-label="What it does">Classify each repository, then fast-forward what is safe</td><td data-label="Parallel?">No - one at a time</td></tr></tbody></table></div>
+<p>Fetching is network-bound and dominates the time for a large workspace, so it runs in parallel.
+Inspection, classification and the fast-forward itself stay single-threaded, so only one repository
+is ever modified at a time and the safe-update policy is applied exactly as it is sequentially.
+Concurrency changes how long sync takes, never what it decides.</p>
+<p><code>git fetch --prune</code> is read-only, so running several at once is safe. Each repository is still
+fetched exactly once.</p>
+<p>A fetch is stopped after 5 minutes, or after 1 minute of silence over HTTPS, and reported as a network
+problem. Fetches never wait for a typed username or password, so sign in first.</p>
+<p>Set the limit in <code>config.json</code>:</p>
+<pre tabindex="0"><code>{ &quot;syncConcurrency&quot;: 8 }</code></pre>
+<p>Default is 8, valid range 1-32, and <strong>1 makes sync fully sequential</strong> - useful on a slow or
+rate-limited connection. Configs written before this setting existed keep working and get the
+default. If the host cannot create a runspace pool, sync falls back to sequential fetching
+automatically and still produces correct results.</p>
+<h3 id="classifications">Classifications</h3>
+<div class="table" tabindex="0" role="group" aria-label="Table: Classification, Meaning"><table><thead><tr><th>Classification</th><th>Meaning</th></tr></thead><tbody><tr><td>Updated</td><td>Fast-forwarded successfully</td></tr><tr><td>Current</td><td>Already matches GitHub, nothing to do</td></tr><tr><td>Local changes</td><td>Uncommitted work in the working tree</td></tr><tr><td>Ahead</td><td>Local commits that are not on GitHub</td></tr><tr><td>Behind</td><td>GitHub has commits you do not have</td></tr><tr><td>Diverged</td><td>Local and remote both have unique commits</td></tr><tr><td>Missing upstream</td><td>The branch tracks nothing</td></tr><tr><td>Upstream gone</td><td>The tracked remote branch no longer exists</td></tr><tr><td>Detached HEAD</td><td>Not currently on a branch</td></tr><tr><td>Conflicts</td><td>Unresolved merge conflicts</td></tr><tr><td>Merge in progress</td><td>An unfinished merge</td></tr><tr><td>Rebase in progress</td><td>An unfinished rebase</td></tr><tr><td>Operation in progress</td><td>An unfinished cherry-pick, revert, or bisect</td></tr><tr><td>No remote</td><td>No remote is configured</td></tr><tr><td>Sign-in required</td><td>The remote refused authentication</td></tr><tr><td>Remote unavailable</td><td>The remote could not be reached</td></tr><tr><td>Refresh failed</td><td>The fetch failed for another reason</td></tr><tr><td>Not a repository</td><td>The folder could not be read as a Git repository</td></tr><tr><td>Git error</td><td>An unrecognized Git failure</td></tr></tbody></table></div>
+<p>The most actionable condition always wins. A repository with unresolved conflicts is reported as
+<strong>Conflicts</strong>, never as <strong>Modified</strong>.</p>
+<p>Every unhealthy state answers three questions: what happened, is my local work safe, and what should
+I do next. The underlying Git error is kept and shown on request or in the diagnostic report, rather
+than dumped into the normal output.</p>
+<h3 id="dev-status--repository-health"><code>dev status</code> — Repository Health</h3>
+<p>Repository Health shows counts for healthy, local changes, behind, ahead, diverged, broken upstream,
+detached HEAD, conflicts, operations in progress, and remote/fetch failures. It opens on the
+repositories that need attention, so you never scroll past hundreds of clean repositories.</p>
+<p>Filters:</p>
+<ol><li>All repositories</li><li>Repositories needing attention</li><li>Modified repositories</li><li>Behind repositories</li><li>Ahead repositories</li><li>Diverged repositories</li><li>Broken upstreams</li><li>Conflicts / operations in progress</li><li>Return</li></ol>
+<p>Plus <strong>D</strong> to show full details for the current view, <strong>R</strong> to refresh GitHub state, and <strong>E</strong> to
+export a diagnostic report.</p>
+<h3 id="dev-repos--repository-maintenance"><code>dev repos</code> — Repository Maintenance</h3>
+<ol><li>Sync repositories</li><li>Repository health</li><li>Review repositories needing attention</li><li>Repair broken upstreams</li><li>Branch cleanup</li><li>Export diagnostic report</li><li>Repository actions (single repository)</li><li>Return</li></ol>
+<h3 id="repair-upstream">Repair upstream</h3>
+<p>The common AI-agent situation: a branch such as <code>claude/rebuild-homepage</code> tracked
+<code>origin/claude/rebuild-homepage</code>, the pull request merged, and the remote branch was deleted.</p>
+<p>DevTools detects this, then before changing anything it confirms the working tree is clean, that no
+Git operation is in progress, and — critically — whether the branch contains commits that are not
+reachable from the default branch.</p>
+<ul><li><strong>Unmerged commits exist, or the state cannot be proven:</strong> DevTools refuses, explains why, and
+leaves the repository exactly as it was.</li><li><strong>Safe:</strong> DevTools switches to the default branch, restores its tracking branch when a remote
+branch exists, refreshes, and fast-forwards.</li></ul>
+<p>The old branch is never deleted during repair. Use Branch cleanup for that, separately.</p>
+<h3 id="branch-cleanup">Branch cleanup</h3>
+<p>Cleanup finds stale local branches — any branch that is not the current branch, not a protected
+branch (<code>main</code>, <code>master</code>, <code>develop</code>, <code>trunk</code>, or the repository default), and either has a missing
+upstream or is fully merged. Naming schemes such as <code>claude/*</code>, <code>cursor/*</code>, or <code>codex/*</code> are handled
+by the same generic rules; no prefix is hardcoded.</p>
+<p><strong>A branch is only offered for deletion when Git can prove it is fully merged.</strong> Deletion uses
+<code>git branch -d</code>, never <code>-D</code>, and always after you review the list and confirm.</p>
+<h3 id="repository-actions">Repository actions</h3>
+<p><code>dev repos</code> → Repository actions works on a single repository: open in your editor, open the folder,
+open on GitHub, repository health, refresh remote status, fetch, fast-forward pull, push, switch to
+the default branch, view branches, repair upstream, clean merged branches, and export a report.
+Project Info also links to this menu.</p>
+<p>Push is never silent. It always states what will be pushed and requires explicit confirmation.</p>
+<h3 id="diagnostic-reports">Diagnostic reports</h3>
+<p>Reports are written to the gitignored <code>reports/repositories/</code> folder:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: File, Purpose"><table><thead><tr><th>File</th><th>Purpose</th></tr></thead><tbody><tr><td><code>latest.json</code></td><td>Machine-readable repository state</td></tr><tr><td><code>latest.txt</code></td><td>Markdown-style report, easy to paste into an assistant</td></tr></tbody></table></div>
+<p>Each entry records name, path, branch, default branch, upstream, remote, working-tree status,
+ahead/behind, detached state, conflicts, operation state, upstream existence, fetch outcome, health
+classification, recommended action, and a concise Git error when there is one.</p>
+<p>Credentials embedded in remote URLs are stripped before anything is written, and Git error text is
+sanitized and truncated the same way.</p>
+<h2 id="deployments">Deployments</h2>
+<p>Deployment Manager compares your GitHub repositories with Vercel, onboards the ones that are missing, and verifies production. Vercel is optional — DevTools is fully usable without it.</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Changes anything?, Description"><table><thead><tr><th>Command</th><th>Changes anything?</th><th>Description</th></tr></thead><tbody><tr><td><code>dev deploy</code></td><td data-label="Changes anything?">No</td><td data-label="Description">Interactive Deployment Manager menu</td></tr><tr><td><code>dev deploy audit</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="Description">Discover, inspect, match, and classify every candidate</td></tr><tr><td><code>dev deploy plan</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="Description">Dry run: the exact projects sync would create</td></tr><tr><td><code>dev deploy sync</code></td><td data-label="Changes anything?"><strong>Yes</strong></td><td data-label="Description">Create missing projects and start first deployments</td></tr><tr><td><code>dev deploy verify</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="Description">Confirm production deployments are healthy</td></tr><tr><td><code>dev deploy status</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="Description">Show deployment settings and readiness</td></tr><tr><td><code>dev deploy help</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="Description">Deployment Manager help</td></tr></tbody></table></div>
+<p>Options:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Option, Applies to, Meaning"><table><thead><tr><th>Option</th><th>Applies to</th><th>Meaning</th></tr></thead><tbody><tr><td><code>--apply</code></td><td data-label="Applies to"><code>sync</code></td><td data-label="Meaning">Skip the confirmation prompt. Creates real Vercel projects.</td></tr><tr><td><code>--owner NAME</code></td><td data-label="Applies to"><code>audit</code>, <code>plan</code>, <code>sync</code>, <code>verify</code></td><td data-label="Meaning">Limit the operation to one GitHub owner</td></tr><tr><td><code>--no-http</code></td><td data-label="Applies to"><code>verify</code></td><td data-label="Meaning">Skip the production URL health check</td></tr></tbody></table></div>
+<p>Examples:</p>
+<pre tabindex="0"><code>dev deploy audit
+dev deploy plan
+dev deploy sync
+dev deploy verify --no-http
+dev deploy audit --owner Novenworks</code></pre>
+<p><code>audit</code>, <code>plan</code>, <code>verify</code>, and <code>status</code> never create, deploy, or modify anything. Only <code>sync</code> mutates, and it always shows the plan and asks for confirmation first (default answer: No).</p>
+<p>Full guide: <a href="/docs/deployments">deployments</a></p>
+<h2 id="quality-and-validation">Quality and validation</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Description"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>dev test</code></td><td>Run the automated DevTools validation suite</td></tr></tbody></table></div>
+<p><code>dev test</code> locates your DevTools installation automatically and can be run from any working directory.</p>
+<p>Example:</p>
+<pre tabindex="0"><code>dev test</code></pre>
+<h2 id="global-install-and-self-management">Global install and self-management</h2>
+<p>Commands under <code>dev self</code> manage <strong>DevTools itself</strong> — testing, inspection, safe updates, and PATH setup. This is separate from <code>dev doctor</code>, which checks your general development environment.</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Description"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>dev self</code></td><td>Interactive menu for DevTools self-management</td></tr><tr><td><code>dev self test</code></td><td>Run the same automated tests as <code>dev test</code></td></tr><tr><td><code>dev self update</code></td><td>Show the versions and changes, ask, then update</td></tr><tr><td><code>dev self update --check</code></td><td>Only look for an update</td></tr><tr><td><code>dev self update --yes</code></td><td>Update without asking</td></tr><tr><td><code>dev self version</code></td><td>Show DevTools version and repository URL</td></tr><tr><td><code>dev self doctor</code></td><td>Diagnose this DevTools installation (files, Git status)</td></tr><tr><td><code>dev self info</code></td><td>Show install path, config path, version, and Git details</td></tr><tr><td><code>dev self install</code></td><td>Add DevTools to your user PATH</td></tr><tr><td><code>dev self uninstall</code></td><td>Remove DevTools from your user PATH</td></tr><tr><td><code>dev self path</code></td><td>Show install root, PATH status, resolved <code>dev</code>/<code>dev.cmd</code>, and PATH conflicts</td></tr></tbody></table></div>
+<p>Examples:</p>
+<pre tabindex="0"><code>dev self
+dev self test
+dev self version
+dev self doctor
+dev self install
+dev self path
+dev self uninstall</code></pre>
+<p>Install DevTools globally with:</p>
+<pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+<p>Then close and reopen PowerShell and run <code>dev</code>.</p>
+<p><code>dev self update</code> refuses to update when you have uncommitted local changes. It only fast-forwards, so it never creates a merge. It does not reset, discard, commit, or push.</p>
+<p>After an update it prints the command that takes you back to the version you had. Copies installed from a zip are updated by downloading the new zip; <code>dev self update</code> tells you when there is one.</p>
+<p>Only the <strong>User</strong> PATH is modified. Admin privileges are not required.</p>
+<p>See <a href="/docs/installation">installation</a> for the full install guide.</p>
+<h2 id="projects">Projects</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Description"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>dev open</code></td><td>Search and open a project</td></tr><tr><td><code>dev open &lt;name&gt;</code></td><td>Open a project by partial name</td></tr><tr><td><code>dev recent</code></td><td>Open a recently used project</td></tr><tr><td><code>dev info</code></td><td>Inspect a project interactively</td></tr><tr><td><code>dev info &lt;name&gt;</code></td><td>Inspect a project by partial name</td></tr></tbody></table></div>
+<h3 id="open-project-search">Open Project search</h3>
+<ul><li>Case-insensitive partial matching</li><li>Press Enter without typing to list all projects</li><li>Git repos are marked with <code>[git]</code></li><li>Other folders are marked with <code>[folder]</code></li></ul>
+<p>Examples:</p>
+<pre tabindex="0"><code>dev open
+dev open storefront
+dev open docs</code></pre>
+<h3 id="recent-projects">Recent Projects</h3>
+<p>DevTools tracks up to 10 recently opened projects in <code>config/recent-projects.json</code> (local, not committed).</p>
+<p>Examples:</p>
+<pre tabindex="0"><code>dev recent</code></pre>
+<p>On Home, press <strong>O</strong> to open a recent project when the list is shown.</p>
+<h3 id="favorites">Favorites</h3>
+<pre tabindex="0"><code>dev favorites
+dev favorites add storefront
+dev favorites remove storefront</code></pre>
+<p>You can also add a project from Project Info. A project whose folder is missing stays on the list, marked as missing.</p>
+<h3 id="start-a-project">Start a project</h3>
+<p><code>dev start storefront</code> runs these steps, unless the project sets its own:</p>
+<ol><li>Open the editor of the project</li><li>Open the docs, when they are set</li><li>Start the dev server, when there is one</li></ol>
+<p>The dev server is the <code>dev</code>, <code>start</code>, or <code>serve</code> script in <code>package.json</code>, run with the package manager of the project, or <code>manage.py runserver</code>. It opens in its own terminal window where possible.</p>
+<p>The first time a command from a project would run, DevTools shows it and asks. Your answer is kept for that exact command in that exact folder.</p>
+<h3 id="project-profile">Project profile</h3>
+<p><code>dev profile storefront</code> asks for an editor, dev server command, docs, notes, and start steps. Press Enter to keep a value, or type <code>-</code> to clear it. Profiles are saved on your computer only. See <a href="/docs/configuration#project-settings">configuration</a>.</p>
+<h3 id="project-summary">Project summary</h3>
+<p><code>dev summary storefront</code> shows recent commits and unfinished work. Nothing leaves your computer.</p>
+<p>With <code>--ai</code>, Claude Code writes a short text from that same list of facts. DevTools asks first, and sends commit subjects and file names, not file contents. It needs Claude Code installed and signed in.</p>
+<h3 id="publish">Publish</h3>
+<p><code>dev publish storefront</code> takes a project online. It asks before each step:</p>
+<ol><li>Commit your changes with a message you type</li><li>Create a GitHub repository when there is none, private unless you choose public</li><li>Upload the branch</li><li>Open the pull request page, when you are not on the main branch</li></ol>
+<p>It stops when new files, or files anywhere in the history that would be uploaded, look like secrets. The check reads names, not contents.</p>
+<h3 id="workspaces">Workspaces</h3>
+<p>A workspace is a folder, its GitHub owners, and an editor.</p>
+<pre tabindex="0"><code>dev workspace save personal
+dev workspace add client
+dev workspace use client</code></pre>
+<p>The settings you had before your first switch are saved as <code>default</code>. Removing a workspace never touches its folder.</p>
+<h3 id="home-dashboard">Home dashboard</h3>
+<p>When all required checks pass, Home shows <strong>Ready to Build</strong> and <em>Everything required is ready.</em></p>
+<p>Status symbols use emoji when the terminal supports Unicode and ASCII fallbacks otherwise. Environment overrides: <code>DEVTOOLS_ASCII=1</code>, <code>DEVTOOLS_FORCE_UNICODE=1</code>.</p>
+<h3 id="project-info">Project Info</h3>
+<p>Shows location, Git status, branch, remote, last commit, inferred stack, and quick actions.</p>
+<p>Examples:</p>
+<pre tabindex="0"><code>dev info
+dev info storefront</code></pre>
+<p>Looking at a project changes nothing. From the same screen you can open it with another editor, start it, or add it to your favorites.</p>
+<h2 id="safety-notes">Safety notes</h2>
+<ul><li>Backup lists files and asks before committing or pushing</li><li>Backup skips repositories that are mid-merge, not on a branch, or about to upload a likely secret</li><li>Backup says complete only when nothing failed and nothing was skipped</li><li>Backup's secondary remote push (if configured) is attempted independently of the GitHub push — one failing never marks the other as failed</li><li><code>dev backup setup</code> never pushes and never contacts GitLab/Bitbucket — it only wires a local git remote. The destination repository must already exist on the provider</li><li>Deployment <code>audit</code>, <code>plan</code>, <code>verify</code>, and <code>status</code> are read-only</li><li>Deployment <code>sync</code> shows the plan and requires confirmation before creating anything</li><li>Existing healthy Vercel projects are never modified, renamed, redeployed, or disconnected</li><li>Clone skips existing folders, and warns when the folder holds a different repository</li><li>Bulk sync is fast-forward only and never creates a merge commit</li><li>DevTools never runs <code>git reset</code>, <code>git clean</code>, <code>git stash</code>, or any force operation</li><li>DevTools never resolves conflicts, merges or rebases diverged histories, commits, or pushes without an explicit action</li><li>Unsafe repositories are skipped and explained, never modified</li><li>Upstream repair refuses to switch branches when unmerged commits exist, and never deletes a branch</li><li>Branch cleanup never force-deletes and never deletes a branch Git cannot prove is merged</li><li>Repository reports never contain credentials</li><li>A command that comes from a project runs only after you approve it, and again after it changes</li><li><code>dev publish</code> asks before each step, never force-pushes, and creates private repositories unless you choose public</li><li>Plugins run only after you enable them, and are switched off when their files change</li><li>Project Info may open a GitHub URL in your browser when you choose that action</li></ul>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="/docs/installation">Installation guide</a></li><li><a href="/docs/configuration">Configuration</a></li><li><a href="/docs/deployments">Deployment Manager</a></li><li><a href="/docs/plugins">Plugins</a></li><li><a href="https://github.com/Novenworks/dev-tools/blob/main/docs/testing.md">Testing</a></li><li><a href="/roadmap">Roadmap</a></li><li><a href="/docs/faq">FAQ</a></li><li><a href="https://github.com/Novenworks/dev-tools/blob/main/docs/testing/smoke-test.md">Smoke test checklist</a></li><li><a href="https://github.com/Novenworks/dev-tools/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/Novenworks/dev-tools/blob/main/PROJECT_CONTEXT.md">Project context</a> (maintainers and AI assistants)</li></ul>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/installation"><span>Previous</span> Installation</a><a href="/docs/configuration"><span>Next</span> Configuration</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/commands.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands" aria-current="page">Commands</a><ol><li><a href="#compatibility">Compatibility</a></li><li><a href="#command-index">Command index</a></li><li><a href="#core-navigation">Core navigation</a></li><li><a href="#backup">Backup</a></li><li><a href="#repository-intelligence">Repository Intelligence</a></li><li><a href="#deployments">Deployments</a></li><li><a href="#quality-and-validation">Quality and validation</a></li><li><a href="#global-install-and-self-management">Global install and self-management</a></li><li><a href="#projects">Projects</a></li><li><a href="#safety-notes">Safety notes</a></li><li><a href="#see-also">See also</a></li></ol></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Security: DevTools</title>
+<meta name="description" content="What DevTools can reach, what it protects, and how to report a problem.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/security">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Security: DevTools">
+<meta property="og:description" content="What DevTools can reach, what it protects, and how to report a problem.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/security">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from SECURITY.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Security Policy</h1>
+<h2 id="supported-versions">Supported versions</h2>
+<p>Only the latest release gets security fixes.</p>
+<h2 id="report-a-problem">Report a problem</h2>
+<p>Please do not open a public issue for a security problem.</p>
+<p>Use <a href="https://github.com/Novenworks/dev-tools/security/advisories/new">private vulnerability reporting</a>. If that page is not available to you, open an issue that says only that you have a security report, without details, and a maintainer will arrange a private channel.</p>
+<p>Tell us what you did, what happened, and which version you use (<code>dev self version</code>). Never include real tokens or passwords.</p>
+<h2 id="what-devtools-can-reach">What DevTools can reach</h2>
+<p>DevTools runs on your computer with your permissions. It has no server and sends no usage data. It connects to:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Service, When, How it signs in"><table><thead><tr><th>Service</th><th>When</th><th>How it signs in</th></tr></thead><tbody><tr><td>Your Git remotes</td><td data-label="When">Clone, sync, backup, publish</td><td data-label="How it signs in">Your own Git and SSH setup</td></tr><tr><td>GitHub</td><td data-label="When">Sign-in, listing repositories, publish, update check</td><td data-label="How it signs in">GitHub CLI</td></tr><tr><td>Vercel</td><td data-label="When"><code>dev deploy</code>, only if you set it up</td><td data-label="How it signs in"><code>VERCEL_TOKEN</code>, read from the environment</td></tr><tr><td>Your live sites</td><td data-label="When"><code>dev deploy verify</code></td><td data-label="How it signs in">None</td></tr><tr><td>Claude</td><td data-label="When"><code>dev summary --ai</code>, only after you agree</td><td data-label="How it signs in">Your own Claude Code</td></tr></tbody></table></div>
+<h2 id="what-it-protects">What it protects</h2>
+<ul><li>Tokens are never written to a file, a report, or the screen. Remote addresses are shown and saved without passwords.</li><li><code>dev backup</code> and <code>dev publish</code> stop when new files look like secrets. This check reads file names, not contents, so read the list before you confirm.</li><li>Commands that come from a project (<code>package.json</code>, <code>.devtools.json</code>) run only after you approve that exact command.</li><li>Plugins run only after you enable them, and are switched off when their files change.</li><li>Sync only fast-forwards. DevTools never force-pushes, and never deletes work that is not merged.</li><li>The installer changes only your own PATH and needs no administrator rights.</li></ul>
+<h2 id="what-it-does-not-protect">What it does not protect</h2>
+<ul><li>A plugin or project command that you approve has your full permissions.</li><li>DevTools relies on the security of Git, GitHub CLI, and PowerShell on your computer. Keep them updated.</li><li>Releases are not signed. Each one has a SHA-256 file, which detects a damaged download but does not prove who made it.</li></ul>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/faq"><span>Previous</span> Questions</a><span></span></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/SECURITY.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security" aria-current="page">Security</a><ol><li><a href="#supported-versions">Supported versions</a></li><li><a href="#report-a-problem">Report a problem</a></li><li><a href="#what-devtools-can-reach">What DevTools can reach</a></li><li><a href="#what-it-protects">What it protects</a></li><li><a href="#what-it-does-not-protect">What it does not protect</a></li></ol></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

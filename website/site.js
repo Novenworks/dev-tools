@@ -1,4 +1,4 @@
-// The page is complete without this file. It adds the sync demo and the copy buttons.
+// The pages are complete without this file. It adds the sync demo and the copy buttons.
 import { threads, points, STEPS } from '/threads.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,6 +134,17 @@ function loom() {
   if (!calm.matches && scrollY < 200) { run.disabled = true; result.textContent = '100 projects have something new waiting.'; setTimeout(sync, 1100); }
   else { clock = LENGTH; draw(); }
 }
+
+// Commands in the documentation get a copy button.
+document.querySelectorAll('article pre').forEach((block, index) => {
+  const code = block.querySelector('code');
+  if (!/^(dev|\.\\dev|powershell|pwsh|git|gh|cd|\$env:)/.test(code.textContent) || code.textContent.includes('#')) return;
+  code.id = `code-${index}`;
+  const button = Object.assign(document.createElement('button'), { type: 'button', className: 'copy', textContent: 'Copy' });
+  button.dataset.copy = code.id;
+  button.setAttribute('aria-label', `Copy ${code.textContent.split('\n')[0]}`);
+  block.append(button);
+});
 
 document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', async () => {
   const code = document.getElementById(button.dataset.copy);

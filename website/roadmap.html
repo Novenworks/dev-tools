@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roadmap: DevTools</title>
+<meta name="description" content="What DevTools works on now, what may come next, and what is not planned.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/roadmap">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Roadmap: DevTools">
+<meta property="og:description" content="What DevTools works on now, what may come next, and what is not planned.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/roadmap">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read dark">
+<!-- Written by tools/render-docs.mjs from docs/roadmap.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap" aria-current="page">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<main id="main" class="road wrap">
+<div class="intro">
+<h1>Roadmap</h1>
+<p>DevTools 1.0 is complete. Commands, settings, and exit codes keep working until 2.0.</p>
+<p>What comes next depends on what people run into. <a href="https://github.com/Novenworks/dev-tools/issues/new/choose">Tell us what you need</a>, or add a thumbs up to an <a href="https://github.com/Novenworks/dev-tools/issues">existing request</a>.</p>
+</div>
+<section id="now" class="part-now" aria-labelledby="now-title">
+<h2 id="now-title">Now</h2>
+<div class="text">
+<ul><li><strong>More real computers.</strong> Every change is tested on Windows Server 2022 and 2025, macOS, and Linux. Reports from Windows 10 and 11 desktops help most.</li><li><strong>Fixes for 1.0.</strong> They come before anything new.</li></ul>
+</div>
+</section>
+<section id="ideas" class="part-ideas" aria-labelledby="ideas-title">
+<h2 id="ideas-title">Ideas</h2>
+<div class="text">
+<p>These are not promised and have no date.</p>
+<ul><li><strong>Install with winget or Scoop</strong> instead of a zip.</li><li><strong>Signed releases,</strong> so Windows can show who made the download. Today each one has a checksum.</li><li><strong>Look inside files for secrets.</strong> Backup and publish check only file names today.</li><li><strong>Download from GitLab and Bitbucket.</strong> Today they work as a second place for backups.</li><li><strong>Compare two computers</strong> and see which one has the newest work.</li><li><strong>A desktop app.</strong> There is a <a href="https://github.com/Novenworks/dev-tools/blob/main/docs/platform-portability-roadmap.md">proposal</a>, and no decision yet.</li></ul>
+</div>
+</section>
+<section id="not-planned" class="part-not-planned" aria-labelledby="not-planned-title">
+<h2 id="not-planned-title">Not planned</h2>
+<div class="text">
+<ul><li>Replacing Git, GitHub Desktop, or your editor.</li><li>Committing, uploading, or merging without asking you.</li><li>An account, or collecting data about how you use DevTools.</li></ul>
+</div>
+</section>
+<section id="done" class="part-done" aria-labelledby="done-title">
+<h2 id="done-title">Done</h2>
+<div class="text">
+<div class="table" tabindex="0" role="group" aria-label="Table: Version, What it brought"><table><thead><tr><th>Version</th><th>What it brought</th></tr></thead><tbody><tr><td><a href="/changelog#v100">1.0</a></td><td>Favorites, project profiles, <code>dev start</code>, guided publish, summaries, plugins, workspaces, a zip download, macOS and Linux</td></tr><tr><td><a href="/changelog#v050">0.5</a></td><td>Safe sync, repository health, branch repair and cleanup, reports, Vercel deployments</td></tr><tr><td><a href="/changelog#v040">0.4</a></td><td>The <code>dev</code> command in every window, recent projects, project info, automatic tests</td></tr><tr><td><a href="/changelog#v030">0.3</a></td><td>The first public version: setup, Doctor, clone, status, and backup</td></tr></tbody></table></div>
+<p>The <a href="https://github.com/Novenworks/dev-tools/blob/main/docs/completion-checklist.md">completion checklist</a> shows how each part was checked.</p>
+</div>
+</section>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/roadmap.md">Suggest a change to this page</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

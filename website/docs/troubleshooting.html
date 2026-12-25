@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Troubleshooting: DevTools</title>
+<meta name="description" content="Fixes for the common problems with DevTools.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/troubleshooting">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Troubleshooting: DevTools">
+<meta property="og:description" content="Fixes for the common problems with DevTools.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/troubleshooting">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/troubleshooting.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Troubleshooting</h1>
+<p>Start with <code>dev doctor</code>. It checks the tools and settings DevTools needs and says how to fix what is missing.</p>
+<h2 id="dev-is-not-recognized"><code>dev</code> is not recognized</h2>
+<p>Close PowerShell and open a new window. A window that was already open does not know the new command.</p>
+<p>Still not found? In the <code>dev-tools</code> folder, run:</p>
+<pre tabindex="0"><code>.\dev.cmd self path</code></pre>
+<p>It shows whether the folder is on your PATH and whether another <code>dev</code> command is in the way.</p>
+<h2 id="powershell-says-that-running-scripts-is-disabled">PowerShell says that running scripts is disabled</h2>
+<p>Use the commands as they are written in this guide. This one installs DevTools without changing the rules on your computer:</p>
+<pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+<p>After that, <code>dev</code> works from any window.</p>
+<h2 id="git-is-not-recognized">Git is not recognized</h2>
+<p>Install it from <a href="https://git-scm.com/downloads">git-scm.com</a>, open a new PowerShell window, and run <code>dev doctor</code>.</p>
+<h2 id="you-are-not-signed-in-to-github">You are not signed in to GitHub</h2>
+<p>Run <code>dev doctor</code> and follow the sign-in step, or run:</p>
+<pre tabindex="0"><code>gh auth login</code></pre>
+<h2 id="sync-skipped-a-project">Sync skipped a project</h2>
+<p>It says why on the same line. The common reasons:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Message, What it means, What to do"><table><thead><tr><th>Message</th><th>What it means</th><th>What to do</th></tr></thead><tbody><tr><td>local changes</td><td data-label="What it means">You have changes that are not committed</td><td data-label="What to do">Finish them, or save them with <code>dev backup</code></td></tr><tr><td>local commits not pushed yet</td><td data-label="What it means">Commits exist only on this computer</td><td data-label="What to do">Upload them with <code>dev backup</code></td></tr><tr><td>no longer exists</td><td data-label="What it means">The branch was deleted on GitHub</td><td data-label="What to do"><code>dev repos</code>, then <strong>Repair broken upstreams</strong></td></tr></tbody></table></div>
+<p>Every other state is explained in the <a href="/docs/commands#classifications">command reference</a>.</p>
+<h2 id="backup-skipped-a-project">Backup skipped a project</h2>
+<p>The project has a merge conflict, an unfinished merge or rebase, no current branch, a branch that was deleted on GitHub, or files that look like secrets. The message says which.</p>
+<p>For a secret, add the file to <code>.gitignore</code> and run <code>dev backup</code> again. If the file is safe to share, commit and push it yourself once.</p>
+<h2 id="the-editor-does-not-open">The editor does not open</h2>
+<p>The command of your editor has to work in a terminal. Install it from inside the editor, or choose another one with <code>dev settings</code>.</p>
+<h2 id="status-symbols-look-wrong">Status symbols look wrong</h2>
+<p>DevTools uses emoji in Windows Terminal and VS Code, and simple characters elsewhere. To always use simple characters:</p>
+<pre tabindex="0"><code>$env:DEVTOOLS_ASCII = '1'</code></pre>
+<h2 id="settings-are-damaged">Settings are damaged</h2>
+<p>Run <code>dev configure</code>. DevTools keeps the damaged file next to the new one, so you can copy parts back.</p>
+<h2 id="vercel-asks-for-a-sign-in">Vercel asks for a sign-in</h2>
+<p><code>dev deploy</code> reads your token from the environment. A new window does not remember it. See <a href="/docs/deployments#connecting-vercel">deployments</a>.</p>
+<h2 id="none-of-this-helped">None of this helped</h2>
+<p><a href="https://github.com/Novenworks/dev-tools/issues/new/choose">Open an issue</a> and add what <code>dev self info</code> prints. Remove paths and names you do not want to share.</p>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/deployments"><span>Previous</span> Deployments</a><a href="/docs/faq"><span>Next</span> Questions</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/troubleshooting.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting" aria-current="page">Troubleshooting</a><ol><li><a href="#dev-is-not-recognized"><code>dev</code> is not recognized</a></li><li><a href="#powershell-says-that-running-scripts-is-disabled">PowerShell says that running scripts is disabled</a></li><li><a href="#git-is-not-recognized">Git is not recognized</a></li><li><a href="#you-are-not-signed-in-to-github">You are not signed in to GitHub</a></li><li><a href="#sync-skipped-a-project">Sync skipped a project</a></li><li><a href="#backup-skipped-a-project">Backup skipped a project</a></li><li><a href="#the-editor-does-not-open">The editor does not open</a></li><li><a href="#status-symbols-look-wrong">Status symbols look wrong</a></li><li><a href="#settings-are-damaged">Settings are damaged</a></li><li><a href="#vercel-asks-for-a-sign-in">Vercel asks for a sign-in</a></li><li><a href="#none-of-this-helped">None of this helped</a></li></ol></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

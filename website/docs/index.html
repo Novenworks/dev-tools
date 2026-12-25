@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get started with DevTools</title>
+<meta name="description" content="Install DevTools on Windows, set it up, and run your first sync.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Get started with DevTools">
+<meta property="og:description" content="Install DevTools on Windows, set it up, and run your first sync.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/getting-started.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs" aria-current="page">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Get started</h1>
+<p>From download to your first sync. You need Windows with PowerShell 5.1 or later, which Windows already includes. On macOS or Linux, follow the <a href="/docs/installation#macos-and-linux">installation guide</a> and come back for step 3.</p>
+<p>DevTools also uses <a href="https://git-scm.com/downloads">Git</a> and the <a href="https://cli.github.com/">GitHub command line tool</a>. If one is missing, <code>dev doctor</code> tells you and helps you install it.</p>
+<h2 id="1-download">1. Download</h2>
+<p>Download <a href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">dev-tools.zip</a> and extract it to a folder you want to keep, such as <code>C:\Tools</code>. DevTools runs from there.</p>
+<h2 id="2-install">2. Install</h2>
+<p>Open PowerShell in the extracted <code>dev-tools</code> folder and run:</p>
+<pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+<p>This adds one folder to your own PATH. It needs no administrator rights and changes nothing else.</p>
+<h2 id="3-set-up">3. Set up</h2>
+<p>Open a new PowerShell window and type:</p>
+<pre tabindex="0"><code>dev</code></pre>
+<p>The first time, DevTools asks for the folder that holds your projects, the GitHub accounts they belong to, and your editor. Press Enter to keep a suggestion.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/configure.png" alt="Setup asks for the workspace folder and then for the GitHub owners" width="860" height="782" loading="lazy" decoding="async"></span></p>
+<h2 id="4-check-your-computer">4. Check your computer</h2>
+<pre tabindex="0"><code>dev doctor</code></pre>
+<p>Doctor checks Git, the GitHub command line tool, your GitHub sign-in, and your settings. When something is missing, it says what it is for and offers to fix it.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/doctor.png" alt="Doctor lists Git, GitHub CLI, the sign-in, the workspace and the settings, each with its status" width="860" height="962" loading="lazy" decoding="async"></span></p>
+<h2 id="5-get-your-projects">5. Get your projects</h2>
+<p>Already have them in the folder? Skip this step. Otherwise:</p>
+<pre tabindex="0"><code>dev clone</code></pre>
+<p>This downloads every repository of the GitHub accounts you entered that is not in the folder yet, so a large account can take a while. Folders that already exist are left as they are.</p>
+<h2 id="6-sync">6. Sync</h2>
+<pre tabindex="0"><code>dev sync</code></pre>
+<p>Every project that is safe to update is updated. The others are left exactly as they are, each with the reason.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/sync.png" alt="dev sync updates one project, finds three current, and skips three with a reason" width="860" height="354" loading="lazy" decoding="async"></span></p>
+<p>That is the whole idea. Next, see how it fits into <a href="/docs/everyday">everyday work</a>.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><a href="/docs/troubleshooting">Troubleshooting</a> covers the common problems. To remove DevTools, run <code>dev self uninstall</code> and delete its folder. Your projects are not touched.</p>
+</article>
+<nav class="near" aria-label="Previous and next page"><span></span><a href="/docs/everyday"><span>Next</span> Everyday use</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/getting-started.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs" aria-current="page">Get started</a><ol><li><a href="#1-download">1. Download</a></li><li><a href="#2-install">2. Install</a></li><li><a href="#3-set-up">3. Set up</a></li><li><a href="#4-check-your-computer">4. Check your computer</a></li><li><a href="#5-get-your-projects">5. Get your projects</a></li><li><a href="#6-sync">6. Sync</a></li><li><a href="#if-something-goes-wrong">If something goes wrong</a></li></ol></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plugins: DevTools</title>
+<meta name="description" content="Add your own commands to DevTools.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/plugins">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Plugins: DevTools">
+<meta property="og:description" content="Add your own commands to DevTools.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/plugins">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/plugins.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Plugins</h1>
+<p>A plugin adds your own command to DevTools. DevTools works fully without any.</p>
+<h2 id="try-the-example">Try the example</h2>
+<pre tabindex="0"><code>dev plugins install examples/plugins/hello
+dev hello</code></pre>
+<p>DevTools copies the folder, shows you where the script is, and asks before enabling it.</p>
+<h2 id="commands">Commands</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Description"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>dev plugins</code></td><td>List installed plugins and their state</td></tr><tr><td><code>dev plugins install &lt;folder&gt;</code></td><td>Copy a plugin folder into DevTools</td></tr><tr><td><code>dev plugins enable &lt;name&gt;</code></td><td>Allow a plugin to run</td></tr><tr><td><code>dev plugins disable &lt;name&gt;</code></td><td>Stop a plugin from running</td></tr><tr><td><code>dev plugins remove &lt;name&gt;</code></td><td>Remove a plugin and its folder from DevTools</td></tr></tbody></table></div>
+<h2 id="write-a-plugin">Write a plugin</h2>
+<p>A plugin is a folder with two files.</p>
+<p><code>plugin.json</code>:</p>
+<pre tabindex="0"><code>{
+  &quot;name&quot;: &quot;hello&quot;,
+  &quot;description&quot;: &quot;Counts the projects in your workspace.&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;script&quot;: &quot;plugin.ps1&quot;,
+  &quot;minimumDevToolsVersion&quot;: &quot;1.0.0&quot;
+}</code></pre>
+<div class="table" tabindex="0" role="group" aria-label="Table: Field, Required, Rules"><table><thead><tr><th>Field</th><th>Required</th><th>Rules</th></tr></thead><tbody><tr><td><code>name</code></td><td data-label="Required">Yes</td><td data-label="Rules">2 to 31 lowercase letters, numbers, or dashes. It becomes <code>dev &lt;name&gt;</code>.</td></tr><tr><td><code>script</code></td><td data-label="Required">No</td><td data-label="Rules">A <code>.ps1</code> file in the same folder. Default: <code>plugin.ps1</code>.</td></tr><tr><td><code>description</code>, <code>version</code></td><td data-label="Required">No</td><td data-label="Rules">Shown in the list.</td></tr><tr><td><code>minimumDevToolsVersion</code></td><td data-label="Required">No</td><td data-label="Rules">The plugin is refused on older versions.</td></tr></tbody></table></div>
+<p><code>plugin.ps1</code>:</p>
+<pre tabindex="0"><code>param([Parameter(Mandatory = $true)]$Context)
+
+Write-Host &quot;Your workspace is $($Context.WorkspacePath)&quot;</code></pre>
+<p><code>$Context</code> is the supported interface:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: Property, Value"><table><thead><tr><th>Property</th><th>Value</th></tr></thead><tbody><tr><td><code>Arguments</code></td><td>The words typed after the command</td></tr><tr><td><code>WorkspacePath</code></td><td>The workspace in use</td></tr><tr><td><code>DevToolsVersion</code></td><td>For example <code>1.0.0</code></td></tr><tr><td><code>PluginPath</code></td><td>The folder of the plugin</td></tr></tbody></table></div>
+<p>Everything else inside DevTools can change between versions. Use <code>exit 1</code> to report a failure.</p>
+<h2 id="safety">Safety</h2>
+<ul><li>A plugin runs with your full permissions. Read its script before you enable it.</li><li>Nothing runs until you enable it. Installing alone is not enough.</li><li>If any file of a plugin changes, DevTools switches it off until you enable it again.</li><li>A plugin can never replace a built-in command.</li><li>An error in a plugin does not stop DevTools.</li></ul>
+<p>Plugins are stored in <code>config/plugins</code>, which is local and ignored by Git.</p>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/configuration"><span>Previous</span> Configuration</a><a href="/docs/deployments"><span>Next</span> Deployments</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/plugins.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins" aria-current="page">Plugins</a><ol><li><a href="#try-the-example">Try the example</a></li><li><a href="#commands">Commands</a></li><li><a href="#write-a-plugin">Write a plugin</a></li><li><a href="#safety">Safety</a></li></ol></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

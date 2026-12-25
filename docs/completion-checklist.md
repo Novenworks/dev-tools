@@ -48,7 +48,8 @@ continue the work. Update it in the same pull request as the change.
 | Plugin system | Done | `Test-Workspace.ps1`, [docs/plugins.md](plugins.md) |
 | Project summaries | Done | `Test-Workspace.ps1`. The Claude Code call itself is mocked in tests |
 | macOS and Linux | Done | Full test suite and clean install in CI on both |
-| Landing page | Done | https://devtools-by-novenworks.vercel.app, from `website/`. Checked at 14 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](https://github.com/Novenworks/dev-tools/blob/main/docs/design/website.md) |
+| Landing page | Done | https://devtools-by-novenworks.vercel.app, from `website/`. Checked at 16 widths, by keyboard, with reduced motion, and without JavaScript. See [design notes](https://github.com/Novenworks/dev-tools/blob/main/docs/design/website.md) |
+| Documentation, changelog, and roadmap on the website | Done | Written from the Markdown files by `tools/render-docs.mjs`. CI fails when a page is out of date or a link leads nowhere |
 
 ## Audit of 1.0.0
 
