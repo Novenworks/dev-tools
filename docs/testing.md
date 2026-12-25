@@ -1,4 +1,4 @@
-# DevTools Testing
+# Testing
 
 How DevTools is validated before release.
 

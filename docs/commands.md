@@ -1,8 +1,6 @@
-# DevTools Commands
+# Commands
 
-Detailed command reference for DevTools.
-
-For a quick overview, see the [README](../README.md).
+Every command, what it changes, and what it never does. New here? Start with [everyday use](everyday.md).
 
 ---
 
@@ -43,7 +41,7 @@ The text on screen and the order of menus can change. Scripts should use command
 | `dev workspace` | Saved workspaces |
 | `dev workspace list` | List them |
 | `dev workspace use\|add\|save\|remove <name>` | Switch, create, save the current one, or remove |
-| `dev plugins` | Plugins. See [plugins.md](plugins.md) |
+| `dev plugins` | Plugins. See [plugins](plugins.md) |
 | `dev doctor` | Development environment check |
 | `dev test` | Automated validation suite |
 | `dev self` | DevTools self-management menu |
@@ -62,7 +60,7 @@ The text on screen and the order of menus can change. Scripts should use command
 | `dev update` | Alias for `dev sync` (kept for existing scripts) |
 | `dev status` | Repository Health overview |
 | `dev repos` | Repository maintenance menu |
-| `dev inventory [--export]` | List every folder in the workspace without contacting GitHub. See [workspace-inventory.md](workspace-inventory.md) |
+| `dev inventory [--export]` | List every folder in the workspace without contacting GitHub. See [workspace inventory](workspace-inventory.md) |
 | `dev backup` | Safe backup workflow (pushes GitHub, plus a secondary remote if configured) |
 | `dev backup setup` | Configure an optional secondary backup remote (GitLab or Bitbucket) |
 | `dev backup status` | Show which repositories have a secondary backup remote configured |
@@ -80,13 +78,6 @@ Commands under **`dev self`** manage DevTools itself. They do not replace `dev d
 ---
 
 ## Core navigation
-
-| Command | Description |
-| --- | --- |
-| `dev` / `dev home` | Home dashboard (default) |
-| `dev menu` | Main menu |
-| `dev quick` | Quick Actions for frequent tasks |
-| `dev help` | Beginner-friendly help |
 
 ### Quick Actions
 
@@ -111,32 +102,11 @@ Includes Home, Quick Actions, Recent Projects, Project Info, Doctor, Configure, 
 
 ---
 
-## Setup and configuration
-
-| Command | Description |
-| --- | --- |
-| `dev configure` | Guided setup wizard |
-| `dev settings` | Change preferences one at a time |
-| `dev doctor` | Development environment check |
-
----
-
-## Workspace workflows
-
-| Command | Description |
-| --- | --- |
-| `dev clone` | Download missing GitHub repositories |
-| `dev sync` | Refresh GitHub state and safely fast-forward repositories |
-| `dev update` | Alias for `dev sync` |
-| `dev status` | Repository Health across the workspace |
-| `dev repos` | Repository maintenance menu |
-| `dev backup` | Review changed repos and back up safely |
-| `dev backup setup` | Add or update a secondary backup remote (GitLab or Bitbucket) |
-| `dev backup status` | Which repositories already have a secondary backup remote |
+## Backup
 
 `dev backup` covers uncommitted changes and commits that were never pushed. It lists every file first, up to 20 per repository, then asks. A repository is skipped, with the reason shown, when it has conflicts, an unfinished merge, rebase, cherry-pick, revert or bisect, no current branch, a branch that was deleted on GitHub (checked again right before the upload), or files whose names look like secrets (`.env`, `*.pem`, `id_rsa` and similar). The secret check reads names, not contents.
 
-GitHub (`origin`) is always the primary remote. You may optionally configure **one** secondary remote — GitLab or Bitbucket — conventionally named `backup`. `dev backup` pushes to both independently: a failed secondary push never marks a successful GitHub push as failed, and repositories with no `backup` remote behave exactly as before. See [configuration.md](configuration.md#backup-settings) for the config section and setup details.
+GitHub (`origin`) is always the primary remote. You may optionally configure **one** secondary remote — GitLab or Bitbucket — conventionally named `backup`. `dev backup` pushes to both independently: a failed secondary push never marks a successful GitHub push as failed, and repositories with no `backup` remote behave exactly as before. See [configuration](configuration.md#backup-settings) for the config section and setup details.
 
 ---
 
@@ -371,7 +341,7 @@ dev deploy audit --owner Novenworks
 
 `audit`, `plan`, `verify`, and `status` never create, deploy, or modify anything. Only `sync` mutates, and it always shows the plan and asks for confirmation first (default answer: No).
 
-Full guide: [deployments.md](deployments.md)
+Full guide: [deployments](deployments.md)
 
 ---
 
@@ -435,7 +405,7 @@ After an update it prints the command that takes you back to the version you had
 
 Only the **User** PATH is modified. Admin privileges are not required.
 
-See [installation.md](installation.md) for the full install guide.
+See [installation](installation.md) for the full install guide.
 
 ---
 
@@ -460,8 +430,8 @@ Examples:
 
 ```powershell
 dev open
-dev open walkreplay
-dev open loopforge
+dev open storefront
+dev open docs
 ```
 
 ### Recent Projects
@@ -480,15 +450,15 @@ On Home, press **O** to open a recent project when the list is shown.
 
 ```powershell
 dev favorites
-dev favorites add walkreplay
-dev favorites remove walkreplay
+dev favorites add storefront
+dev favorites remove storefront
 ```
 
 You can also add a project from Project Info. A project whose folder is missing stays on the list, marked as missing.
 
 ### Start a project
 
-`dev start walkreplay` runs these steps, unless the project sets its own:
+`dev start storefront` runs these steps, unless the project sets its own:
 
 1. Open the editor of the project
 2. Open the docs, when they are set
@@ -500,17 +470,17 @@ The first time a command from a project would run, DevTools shows it and asks. Y
 
 ### Project profile
 
-`dev profile walkreplay` asks for an editor, dev server command, docs, notes, and start steps. Press Enter to keep a value, or type `-` to clear it. Profiles are saved on your computer only. See [configuration.md](configuration.md#project-settings).
+`dev profile storefront` asks for an editor, dev server command, docs, notes, and start steps. Press Enter to keep a value, or type `-` to clear it. Profiles are saved on your computer only. See [configuration](configuration.md#project-settings).
 
 ### Project summary
 
-`dev summary walkreplay` shows recent commits and unfinished work. Nothing leaves your computer.
+`dev summary storefront` shows recent commits and unfinished work. Nothing leaves your computer.
 
 With `--ai`, Claude Code writes a short text from that same list of facts. DevTools asks first, and sends commit subjects and file names, not file contents. It needs Claude Code installed and signed in.
 
 ### Publish
 
-`dev publish walkreplay` takes a project online. It asks before each step:
+`dev publish storefront` takes a project online. It asks before each step:
 
 1. Commit your changes with a message you type
 2. Create a GitHub repository when there is none, private unless you choose public
@@ -545,7 +515,7 @@ Examples:
 
 ```powershell
 dev info
-dev info walkreplay
+dev info storefront
 ```
 
 Looking at a project changes nothing. From the same screen you can open it with another editor, start it, or add it to your favorites.

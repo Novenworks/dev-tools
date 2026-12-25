@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Changelog: DevTools</title>
+<meta name="description" content="What changed in each version of DevTools.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/changelog">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Changelog: DevTools">
+<meta property="og:description" content="What changed in each version of DevTools.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/changelog">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read dark">
+<!-- Written by tools/render-docs.mjs from CHANGELOG.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog" aria-current="page">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<main id="main" class="log wrap">
+<h1>Changelog</h1>
+<p class="offer">Every version since the first public one. <a href="https://github.com/Novenworks/dev-tools/releases">Downloads are on GitHub</a>.</p>
+<section id="v101" aria-labelledby="v101-title">
+<header><h2 id="v101-title"><a href="#v101">1.0.1</a></h2><time datetime="2026-12-24">24 December 2026</time></header>
+<div class="text">
+<p>Update if you use <code>dev publish</code> or <code>dev backup</code>: 1.0.0 could upload a secret in one case.</p>
+<h3>Security</h3>
+<ul><li><code>dev publish</code> and <code>dev backup</code> now also stop for a file that looks like a secret when a merge commit added it. If you merged by hand and uploaded with 1.0.0, look for such files on GitHub. A secret that was uploaded has to be replaced, because deleting the file does not remove it from the history</li></ul>
+<h3>Fixed</h3>
+<ul><li><code>dev backup</code> and <code>dev publish</code> no longer bring back a branch that was deleted on GitHub, even when it was deleted after your last sync</li><li><code>dev backup</code> works for the first upload to an empty repository</li><li><code>backup</code>, <code>clone</code>, <code>sync</code>, <code>info</code>, <code>inventory</code>, and <code>open</code> return 1 when they fail or leave something undone, as documented. Scripts that call them may now see failures that were hidden before. See <a href="/docs/commands#compatibility">Compatibility</a></li><li>Doctor and Home notice when your editor is not installed</li><li><code>dev settings</code> and setup explain a missing owner or an impossible folder instead of showing a PowerShell error</li><li>Redirecting a screen to a file on Windows, as in <code>dev home &gt; home.txt</code>, no longer adds errors about the console</li><li>Status icons are emoji in Windows Terminal and VS Code, as documented. <code>DEVTOOLS_ASCII=1</code> turns them off</li></ul>
+</div>
+</section>
+<section id="v100" aria-labelledby="v100-title">
+<header><h2 id="v100-title"><a href="#v100">1.0.0</a></h2><time datetime="2026-12-22">22 December 2026</time></header>
+<div class="text">
+<p><strong>Stable Public Release</strong></p>
+<p>Everyday project work joins repository maintenance: favorites, project profiles, one-command start,
+guided publish, and plugins. DevTools now also installs from a zip and runs on macOS and Linux.
+Commands, settings, and exit codes stay compatible until 2.0.</p>
+<h3>Added</h3>
+<ul><li>A zip on GitHub Releases, so you can install without cloning. Every release zip is installed and used on Windows before it is published</li><li><a href="/docs/security">Security policy</a></li><li><code>dev favorites</code>: pin projects</li><li><code>dev profile</code> and <code>.devtools.json</code>: an editor, dev server, docs, notes, and start steps per project</li><li><code>dev start</code>: open the editor, dev server, and docs of a project. Commands that come from a project need your approval</li><li><code>dev workspace</code>: switch between saved folders, owners, and editors</li><li><code>dev publish</code>: commit, create a private repository, upload, and open a pull request, with a question before each step</li><li><code>dev summary</code>: recent work and unfinished changes. <code>--ai</code> writes it as text with Claude Code, after asking</li><li><code>dev plugins</code>: add your own commands. See <code>docs/plugins.md</code></li><li><code>dev open &lt;name&gt; --with &lt;editor&gt;</code></li><li>macOS and Linux support with PowerShell 7 (<code>install.sh</code>)</li><li><code>dev self update --check</code> and <code>--yes</code></li></ul>
+<h3>Changed</h3>
+<ul><li><code>dev self update</code> shows both versions and what changed, asks first, and explains how to go back. Scripts that relied on it not asking need <code>--yes</code></li><li><code>dev self install</code> asks when another <code>dev</code> command exists, instead of refusing</li><li><code>dev clone</code> and <code>dev backup</code> show overall progress and hide raw Git output unless something fails</li><li><code>dev open</code> with an exact project name opens it without asking, even when longer names also match</li><li>Failed <code>dev self</code>, <code>dev test</code>, <code>dev deploy</code>, and <code>dev open</code> commands now return a failing exit code. They returned 0 before</li><li>Main Menu has 23 options. 1 to 14 are unchanged</li><li><code>dev backup</code> lists the files it will save before asking</li><li><code>dev backup</code> includes commits that were saved but never pushed, to GitHub or to the secondary remote</li><li>New deployment statuses <code>LINKED_TO_OTHER_REPOSITORY</code> and <code>MAPPING_NOT_FOUND</code></li><li><code>dev deploy sync</code> and <code>dev deploy verify</code> return exit code 1 when something is not confirmed live. Scripts that relied on 0 need to account for this</li><li>Fetches no longer wait for a typed username or password. Sign in with GitHub CLI or your credential manager first</li><li>Settings no longer offers Automatic Updates, which never did anything. The <code>autoUpdate</code> key stays reserved</li></ul>
+<h3>Fixed</h3>
+<ul><li>Setup now runs after a normal install. The installer created <code>config.json</code> itself, so the wizard was skipped</li><li>The installer keeps PATH entries such as <code>%USERPROFILE%\bin</code> as written. It used to replace them with a fixed folder</li><li>The installer no longer reports success when one of its checks failed</li><li>Claude Code opens in the project folder. It used to receive the folder path as a question</li><li>Setup and menus stop when input ends, such as in a script. They used to repeat forever</li><li>Open Project no longer prints its list twice</li><li><code>dev backup</code> saves your message exactly as typed. Quotes in it could be read as Git options on Windows PowerShell 5.1</li><li>Accents in commit messages are shown correctly on Windows PowerShell 5.1</li><li><code>dev self</code> without anything after it opens its menu</li><li>Project folders with brackets in their name are recognized</li><li>Moving between Home, the menu, and Quick Actions no longer stacks one inside another</li><li><code>dev backup</code> no longer commits and pushes conflict markers, or commits while a merge, rebase, cherry-pick, revert, or bisect is unfinished, or while no branch is checked out</li><li><code>dev backup</code> stops a repository whose new files look like secrets, such as a <code>.env</code> missing from <code>.gitignore</code></li><li><code>dev backup</code> no longer says &quot;Backup complete&quot; after a failed commit, and shows why Git failed</li><li><code>dev deploy</code> no longer reports or deploys to a Vercel project that is connected to a different repository</li><li><code>dev deploy</code> reads every page of a Vercel account with more than 100 projects, and stops with an error if the list is incomplete</li><li><code>dev deploy</code> no longer treats a failed Vercel lookup as &quot;never deployed&quot;</li><li><code>dev deploy</code> reports a GitHub error as <code>UNKNOWN</code> instead of <code>NOT_DEPLOYABLE</code></li><li><code>dev deploy</code> no longer plans a new project when a <code>projectMappings</code> entry is misspelled</li><li>Remote URLs are shown without the username, password, or token stored in them</li><li><code>dev configure</code>, <code>dev doctor</code>, <code>dev help</code>, <code>dev self</code>, and <code>dev test</code> work when <code>config.json</code> is damaged. The damaged file is kept as a copy</li><li><code>dev configure</code> keeps the settings it does not ask about, such as <code>deployments</code> and <code>backup</code></li><li><code>dev sync</code> no longer freezes on a remote that stops responding</li><li><code>dev clone</code> warns when a folder already holds a repository from a different owner</li><li><code>dev self update</code> never creates a merge, and shows why an update failed</li><li>Home runs its system check once per screen instead of three times</li></ul>
+</div>
+</section>
+<section id="v050" aria-labelledby="v050-title">
+<header><h2 id="v050-title"><a href="#v050">0.5.0</a></h2><time datetime="2026-09-06">6 September 2026</time></header>
+<div class="text">
+<p><strong>Repository Intelligence</strong></p>
+<p>DevTools no longer treats <code>git pull</code> as the whole synchronization model. It now fetches, inspects,
+classifies, safely updates, reports, and helps repair — which matters most in large workspaces with
+hundreds of repositories, including branches created by AI coding agents.</p>
+<h3>Added</h3>
+<ul><li><code>dev sync</code> — refreshes GitHub state and safely fast-forwards only the repositories that can be updated without touching local work</li><li><code>dev repos</code> — Repository Maintenance menu: sync, health, review attention, repair upstreams, branch cleanup, report export, and single-repository actions</li><li>Repository Health (<code>dev status</code>) — workspace counts plus filters for all, attention, modified, behind, ahead, diverged, broken upstreams, and conflicts/operations in progress</li><li>One shared repository state model consumed by status, sync, Project Info, repair, and reports (<code>lib/repo-git.ps1</code>, <code>lib/repo-state.ps1</code>, <code>lib/repo-sync.ps1</code>, <code>lib/repo-repair.ps1</code>, <code>lib/repo-report.ps1</code>, <code>lib/repo-ui.ps1</code>)</li><li>Detailed classifications: Updated, Current, Local changes, Ahead, Behind, Diverged, Missing upstream, Upstream gone, Detached HEAD, Conflicts, Merge in progress, Rebase in progress, Operation in progress, No remote, Sign-in required, Remote unavailable, Refresh failed, Not a repository, and Git error</li><li>A plain-language explanation, a &quot;your work is safe&quot; note, and a recommended action for every unhealthy state</li><li>Guided upstream repair for branches whose remote branch was deleted after a merged pull request</li><li>Safe merged-branch cleanup that only offers deletion when Git can prove a branch is fully merged</li><li>Single-repository actions menu, reachable from Project Info and Repository Maintenance</li><li>Diagnostic reports in the gitignored <code>reports/repositories/</code> folder (<code>latest.json</code> and a pasteable <code>latest.txt</code>)</li><li>Compact progress output such as <code>[42/298] Checking bella-demo...</code> for large workspaces</li><li><code>tests/Test-Repos.ps1</code> — behavioral tests using throwaway Git repositories and local bare remotes, proving no local work is lost</li><li>Parallel remote refresh (<code>lib/repo-parallel.ps1</code>) — <code>dev sync</code> fetches several repositories at once, so a workspace of hundreds is no longer bound by one network round trip at a time</li><li>Optional <code>syncConcurrency</code> setting (default 8, range 1–32, 1 = fully sequential)</li></ul>
+<h3>Changed</h3>
+<ul><li><code>dev update</code> now routes into the sync workflow and stays supported for existing scripts</li><li>Repository state is read with Git plumbing (<code>status --porcelain=v2 --branch</code>, <code>rev-parse</code>, <code>for-each-ref</code>, <code>symbolic-ref</code>) instead of parsing localized Git prose</li><li>Bulk updates are fast-forward only and never create a merge commit</li><li><code>Get-RepoStatusDetails</code> keeps its shape but is now a projection of the shared state model</li><li>Main menu now has 16 options; Quick Actions surfaces Repository Health, Sync, and Repository Maintenance</li><li>Sync refreshes remote state with <code>git fetch --prune</code> before classifying; Repository Health opens with a fast local read and refreshes on request</li><li>Sync now runs in two phases: a parallel read-only refresh, then sequential inspection and fast-forward. Only the fetch is concurrent, so one repository is modified at a time and concurrency cannot change what sync decides</li><li>A repository is never fetched twice: the prefetched result is passed into the facts gatherer</li></ul>
+<h3>Fixed</h3>
+<ul><li><code>Could not update: repo-name</code> is replaced by an actionable reason, for example <code>Skipped: OldDemo - local changes</code> or <code>Skipped: AgentBranch - origin/claude/rebuild-homepage no longer exists</code></li><li>A failure in one repository no longer affects the rest of the batch</li></ul>
+<h3>Security</h3>
+<ul><li>Credentials embedded in remote URLs are stripped before anything is written to a report or shown in the UI</li><li>Git error text in reports is sanitized and length-bounded</li></ul>
+<h3>Deployment Manager</h3>
+<p>Previously unreleased. Ships as part of v0.5.0.</p>
+<h4>Added</h4>
+<ul><li><code>dev deploy</code> — interactive Deployment Manager for Vercel</li><li><code>dev deploy audit</code> — read-only portfolio audit comparing GitHub repositories against Vercel</li><li><code>dev deploy plan</code> — read-only dry run showing exactly what <code>sync</code> would create</li><li><code>dev deploy sync</code> — creates missing Vercel projects and starts first production deployments, always after explicit confirmation (<code>--apply</code> for automation)</li><li><code>dev deploy verify</code> — read-only production verification with an optional lightweight HTTP check</li><li><code>dev deploy status</code> and <code>dev deploy help</code></li><li>Conservative repository eligibility rules (<code>*demo*</code> by default), explicit include/exclude lists, and per-repository production branch overrides</li><li>Remote deployability inspection through <code>gh api</code> with framework detection (Next.js, Nuxt, Astro, SvelteKit, Vite, React, Vue, static HTML)</li><li>Safe repository-to-project matching: Git integration metadata, then explicit mapping, then a single unambiguous normalized name — otherwise <code>AMBIGUOUS_MATCH</code></li><li>Machine-readable reports in the gitignored <code>reports/deployments/latest.json</code></li><li>Deployment Tools readiness section in <code>dev doctor</code> (Vercel stays optional)</li><li>Optional <code>deployments</code> section in <code>config.json</code></li><li><code>tests/Test-Deploy.ps1</code> — Deployment Manager test suite with fully mocked GitHub and Vercel</li><li><code>docs/deployments.md</code> — full Deployment Manager guide</li></ul>
+<h4>Changed</h4>
+<ul><li>Main menu now includes Deployment Manager (15 options)</li><li>Saving preferences preserves settings owned by other features</li><li><code>dev test</code> also runs the Deployment Manager suite and scans for committed token literals</li></ul>
+<h4>Security</h4>
+<ul><li>The Vercel token is read from <code>VERCEL_TOKEN</code> only. It is never stored in <code>config.json</code>, written to a report, or printed.</li></ul>
+</div>
+</section>
+<section id="v040" aria-labelledby="v040-title">
+<header><h2 id="v040-title"><a href="#v040">0.4.0</a></h2><time datetime="2026-06-27">27 June 2026</time></header>
+<div class="text">
+<p><strong>Developer Command Center</strong></p>
+<h3>Added</h3>
+<ul><li>Global <code>dev</code> command support</li><li>Safer CMD launcher to avoid PowerShell execution policy friction</li><li><code>dev test</code> command</li><li><code>dev self</code> namespace (test, update, version, doctor, info, PATH management)</li><li>Recent Projects</li><li>Project Info command</li><li>Quick Actions improvements</li><li>Automated validation test runner</li><li>GitHub Actions CI</li><li>Manual smoke test documentation</li><li><code>PROJECT_CONTEXT.md</code> as internal project source of truth</li><li>Improved documentation structure</li></ul>
+<h3>Changed</h3>
+<ul><li>README now focuses more on public onboarding</li><li>Documentation moved into dedicated <code>docs/</code> guides</li><li>Installation flow simplified (<code>install.ps1</code> with clear next steps)</li><li>Test runner now includes a Development Environment summary</li><li>PSScriptAnalyzer missing state now explains how to install it</li><li>PowerShell entrypoint renamed to <code>dev-core.ps1</code> for reliable global launch</li><li><code>dev self path</code> shows resolved launcher paths and PATH conflicts</li></ul>
+<h3>Fixed</h3>
+<ul><li>Home screen now handles zero attention items</li><li>Global launcher now avoids execution policy errors</li><li>GitHub login flow no longer exposes raw CLI output where avoidable</li><li>Help screen parameter edge cases</li><li>Unicode/status indicator fallback issues on legacy consoles</li></ul>
+<h3>Notes</h3>
+<p>This release moves DevTools from a repository utility toward a lightweight developer command center.</p>
+</div>
+</section>
+<section id="v030" aria-labelledby="v030-title">
+<header><h2 id="v030-title"><a href="#v030">0.3.0</a></h2><time datetime="2026-06-27">27 June 2026</time></header>
+<div class="text">
+<p>First public polish release.</p>
+<p><strong>Included:</strong></p>
+<ul><li>Home dashboard</li><li>Guided setup</li><li>Doctor checks</li><li>GitHub repository cloning</li><li>Repository status</li><li>Safe backup flow</li><li>Settings and Help</li><li>Beginner-friendly copy</li></ul>
+</div>
+</section>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/CHANGELOG.md">Suggest a change to this page</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

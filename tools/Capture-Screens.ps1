@@ -8,7 +8,7 @@
     normally bypass the output, and marks where the screen is cleared.
     tools/render-screens.js turns the result into images.
 #>
-param([Parameter(Mandatory = $true)][string]$OutputFile, [string]$Workspace = 'C:\Projects', [string]$Screen = '')
+param([Parameter(Mandatory = $true)][string]$OutputFile, [string]$Workspace = 'C:\Projects', [string]$Screen = '', [string]$Keep = '')
 
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
@@ -19,10 +19,16 @@ if ($Screen) {
     $arguments = @($Screen -split ' ' | Where-Object { $_ })
     $lines = New-Object System.Collections.ArrayList
     $line = @()
+    $kept = $false
     & (Join-Path $tool 'dev-core.ps1') @arguments 6>&1 | ForEach-Object {
         $message = $_.MessageData
         if ($message -isnot [System.Management.Automation.HostInformationMessage]) { return }
-        if ($message.Message -eq '<<CLEAR>>') { $lines.Clear(); $line = @(); return }
+        if ($kept) { return }
+        if ($message.Message -eq '<<CLEAR>>') {
+            # Normally the last screen counts. -Keep names a text on an earlier one.
+            if ($Keep -and (@($lines | ForEach-Object { $_ } | ForEach-Object { $_.t }) -join ' ') -match $Keep) { $kept = $true; return }
+            $lines.Clear(); $line = @(); return
+        }
         $parts = "$($message.Message)" -split "`r?`n"
         for ($i = 0; $i -lt $parts.Count; $i++) {
             $line += @{ t = $parts[$i]; c = "$($message.ForegroundColor)" }
@@ -101,6 +107,15 @@ $config.defaultEditor = 'explorer'
 $config | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $tool 'config.json') -Encoding UTF8
 
 $screens = [ordered]@{}
+
+# What the usual script prints for the same folder: git pull in every project. It runs on a copy,
+# because it changes the project that is behind.
+$copy = Join-Path $tool 'loop'
+Copy-Item -LiteralPath $Workspace -Destination $copy -Recurse
+$screens['loop'] = @(foreach ($folder in Get-ChildItem -LiteralPath $copy -Directory) {
+    foreach ($text in (& git -C $folder.FullName pull 2>&1)) { , @(@{ t = "$text"; c = '' }) }
+})
+
 foreach ($entry in @(
     @{ Name = 'home'; Command = 'home'; Answers = @('4') }
     @{ Name = 'doctor'; Command = 'doctor'; Answers = @('n', 'n', 'n', 'n') }
@@ -112,9 +127,13 @@ foreach ($entry in @(
     @{ Name = 'info'; Command = 'info storefront'; Answers = @('9') }
     @{ Name = 'start'; Command = 'start storefront'; Answers = @('n') }
     @{ Name = 'publish'; Command = 'publish client-portal'; Answers = @('Restyle the sign-in page', 'n') }
+    @{ Name = 'summary'; Command = 'summary docs-site'; Answers = @('') }
+    @{ Name = 'backup'; Command = 'backup'; Answers = @('n') }
+    @{ Name = 'repair'; Command = 'repos'; Answers = @('4', '1', 'y'); Keep = 'Repaired' }
 )) {
     $part = Join-Path $tool "$($entry.Name).json"
-    ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command | Out-Null
+    $extra = @(if ($entry.Keep) { '-Keep'; $entry.Keep })
+    ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command @extra | Out-Null
     # Screens end when their answers do. What was printed after that is not part of the picture.
     $screens[$entry.Name] = Get-Content -LiteralPath $part -Raw -Encoding UTF8 | ConvertFrom-Json
 }

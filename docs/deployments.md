@@ -159,17 +159,17 @@ A name or mapping match is only used when the project is connected to that same 
 Name normalization lowercases, replaces spaces/underscores/dots with hyphens, collapses repeats, and trims:
 
 ```text
-Amazing-Head-Spa-Demo  ->  amazing-head-spa-demo
-TIA_Medspa_Demo        ->  tia-medspa-demo
+Green-Valley-Demo  ->  green-valley-demo
+City_Books_Demo        ->  city-books-demo
 ```
 
 ### Ambiguity example
 
 ```text
-GitHub:  Novenworks/Good-Quality-HVAC-Demo
+GitHub:  acme-studio/Old-Mill-Demo
 
-Vercel:  good-quality-hvac-demo
-         good-quality-hvac-demo-8lrn
+Vercel:  old-mill-demo
+         old-mill-demo-8lrn
 ```
 
 DevTools reports `AMBIGUOUS_MATCH` and does nothing. It will not pick one, will not create a third project, and will not modify either. Resolve it by adding a `projectMappings` entry, or by connecting the correct project to GitHub in Vercel.
@@ -241,19 +241,19 @@ reports/deployments/latest.json
 {
   "generatedAt": "2026-08-19T12:00:00Z",
   "operation": "audit",
-  "githubOwners": ["Novenworks"],
+  "githubOwners": ["acme-studio"],
   "repositoriesDiscovered": 211,
   "summary": { "READY": 44, "MISSING_VERCEL_PROJECT": 11 },
   "repositories": [
     {
-      "githubOwner": "Novenworks",
-      "githubRepo": "Dream-Med-Spa-Demo",
+      "githubOwner": "acme-studio",
+      "githubRepo": "Harbor-Cafe-Demo",
       "defaultBranch": "main",
       "eligible": true,
       "framework": "Next.js",
-      "vercelProjectName": "dream-med-spa-demo",
+      "vercelProjectName": "harbor-cafe-demo",
       "matchMethod": "GitIntegration",
-      "productionUrl": "https://dream-med-spa-demo.vercel.app",
+      "productionUrl": "https://harbor-cafe-demo.vercel.app",
       "deploymentState": "READY",
       "status": "READY"
     }
@@ -267,7 +267,7 @@ The read-only `audit` is safe to run unattended — for example from a scheduled
 
 ## Configuration
 
-See [configuration.md](configuration.md) for every deployment setting.
+See [configuration](configuration.md) for every deployment setting.
 
 Minimal example:
 
@@ -285,7 +285,7 @@ Minimal example:
       "Owner/Legacy-Site": "master"
     },
     "projectMappings": {
-      "Owner/Good-Quality-HVAC-Demo": "good-quality-hvac-demo"
+      "Owner/Old-Mill-Demo": "old-mill-demo"
     }
   }
 }

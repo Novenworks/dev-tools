@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Configuration: DevTools</title>
+<meta name="description" content="Settings, project profiles, workspaces, and where DevTools stores them.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/configuration">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Configuration: DevTools">
+<meta property="og:description" content="Settings, project profiles, workspaces, and where DevTools stores them.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/configuration">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/configuration.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Configuration</h1>
+<p>DevTools stores settings in <code>config.json</code> at the installation root. This file is local and gitignored.</p>
+<p>The first time you run <code>dev</code>, a guided setup creates it.</p>
+<h2 id="settings">Settings</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Key, Description, Example"><table><thead><tr><th>Key</th><th>Description</th><th>Example</th></tr></thead><tbody><tr><td><code>workspacePath</code></td><td data-label="Description">Root folder for your projects</td><td data-label="Example"><code>C:\\Projects</code></td></tr><tr><td><code>githubOwners</code></td><td data-label="Description">GitHub usernames or orgs to clone from</td><td data-label="Example"><code>[&quot;Novenworks&quot;]</code></td></tr><tr><td><code>defaultEditor</code></td><td data-label="Description">Editor command for Open Project</td><td data-label="Example"><code>cursor</code>, <code>code</code>, <code>explorer</code></td></tr><tr><td><code>autoBackupMessage</code></td><td data-label="Description">Default commit message for backup</td><td data-label="Example"><code>Auto backup</code></td></tr><tr><td><code>autoUpdate</code></td><td data-label="Description">Reserved for future auto-update behavior</td><td data-label="Example"><code>false</code></td></tr><tr><td><code>syncConcurrency</code></td><td data-label="Description">How many repositories <code>dev sync</code> refreshes at once (default 8, range 1-32, 1 = sequential)</td><td data-label="Example"></td></tr><tr><td><code>deployments</code></td><td data-label="Description">Deployment Manager settings (optional)</td><td data-label="Example">see below</td></tr><tr><td><code>backup</code></td><td data-label="Description">Secondary backup remote settings (optional)</td><td data-label="Example">see below</td></tr><tr><td><code>workspaceProfiles</code>, <code>activeWorkspace</code></td><td data-label="Description">Saved workspaces. Managed by <code>dev workspace</code></td><td data-label="Example"></td></tr></tbody></table></div>
+<h2 id="project-settings">Project settings</h2>
+<p>A project can have its own editor, dev server, docs, notes, and start steps. There are two places for them:</p>
+<ol><li><strong>Your profile</strong>, set with <code>dev profile &lt;name&gt;</code> and saved in <code>config/project-profiles.json</code>. It wins.</li><li><strong><code>.devtools.json</code></strong> in the project folder, shared with everyone who clones the project.</li></ol>
+<pre tabindex="0"><code>{
+  &quot;editor&quot;: &quot;code&quot;,
+  &quot;dev&quot;: &quot;npm run dev&quot;,
+  &quot;docs&quot;: &quot;docs/README.md&quot;,
+  &quot;notes&quot;: &quot;Ask Sam before changing the checkout.&quot;,
+  &quot;start&quot;: [&quot;editor&quot;, &quot;docs&quot;, &quot;dev&quot;],
+  &quot;workflows&quot;: {
+    &quot;review&quot;: [&quot;github&quot;, &quot;editor&quot;, &quot;run: npm test&quot;]
+  }
+}</code></pre>
+<div class="table" tabindex="0" role="group" aria-label="Table: Field, Value"><table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td><code>editor</code></td><td>An editor DevTools knows, such as <code>cursor</code>, <code>code</code>, <code>zed</code>, <code>webstorm</code>, or <code>nvim</code></td></tr><tr><td><code>dev</code></td><td>The command that starts the dev server</td></tr><tr><td><code>docs</code></td><td>A web address, or a document inside the project (<code>.md</code>, <code>.txt</code>, <code>.html</code>, <code>.pdf</code>)</td></tr><tr><td><code>notes</code></td><td>One line, shown in Project Info</td></tr><tr><td><code>start</code></td><td>The steps for <code>dev start</code></td></tr><tr><td><code>workflows</code></td><td>More lists of steps, for <code>dev start &lt;name&gt; --workflow &lt;workflow&gt;</code></td></tr></tbody></table></div>
+<p>Steps are <code>editor</code>, <code>folder</code>, <code>dev</code>, <code>docs</code>, <code>github</code>, a web address, or <code>run: &lt;command&gt;</code>. The dev server always runs last.</p>
+<p><code>.devtools.json</code> can come from someone else, so DevTools treats it with care. Its commands run only after you approve them, and unknown editors or steps are ignored with a message.</p>
+<h2 id="local-data">Local data</h2>
+<p>Everything in the <code>config/</code> folder belongs to you and is ignored by Git.</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: File, Content"><table><thead><tr><th>File</th><th>Content</th></tr></thead><tbody><tr><td><code>recent-projects.json</code></td><td>Recent projects</td></tr><tr><td><code>favorites.json</code></td><td>Favorites</td></tr><tr><td><code>project-profiles.json</code></td><td>Your project profiles</td></tr><tr><td><code>approved-commands.json</code></td><td>Which project commands you approved</td></tr><tr><td><code>enabled-plugins.json</code>, <code>plugins/</code></td><td>Your plugins</td></tr></tbody></table></div>
+<p>If one of these files is damaged, DevTools keeps a copy next to it and starts a new one.</p>
+<h2 id="deployment-settings">Deployment settings</h2>
+<p>The <code>deployments</code> section is optional. Configuration files written before Deployment Manager shipped keep working — every missing field falls back to a safe default.</p>
+<pre tabindex="0"><code>{
+  &quot;deployments&quot;: {
+    &quot;provider&quot;: &quot;vercel&quot;,
+    &quot;vercelTeam&quot;: &quot;your-team-slug&quot;,
+    &quot;repositoryFilters&quot;: {
+      &quot;includeNamePatterns&quot;: [&quot;*demo*&quot;],
+      &quot;includeRepositories&quot;: [],
+      &quot;excludeRepositories&quot;: [],
+      &quot;includeForks&quot;: false,
+      &quot;includeArchived&quot;: false
+    },
+    &quot;productionBranchOverrides&quot;: {},
+    &quot;projectMappings&quot;: {},
+    &quot;httpHealthCheck&quot;: true,
+    &quot;deploymentTimeoutSeconds&quot;: 600,
+    &quot;pollIntervalSeconds&quot;: 10,
+    &quot;maxRepositoriesPerOwner&quot;: 1000
+  }
+}</code></pre>
+<div class="table" tabindex="0" role="group" aria-label="Table: Key, Description, Default"><table><thead><tr><th>Key</th><th>Description</th><th>Default</th></tr></thead><tbody><tr><td><code>provider</code></td><td data-label="Description">Deployment provider</td><td data-label="Default"><code>vercel</code></td></tr><tr><td><code>vercelTeam</code></td><td data-label="Description">Vercel team slug or id. A slug is not a secret.</td><td data-label="Default"><code>&quot;&quot;</code> (personal account)</td></tr><tr><td><code>repositoryFilters.includeNamePatterns</code></td><td data-label="Description">Wildcard patterns that make a repository a candidate</td><td data-label="Default"><code>[&quot;*demo*&quot;]</code></td></tr><tr><td><code>repositoryFilters.includeRepositories</code></td><td data-label="Description">Always a candidate, even if archived, a fork, or a template</td><td data-label="Default"><code>[]</code></td></tr><tr><td><code>repositoryFilters.excludeRepositories</code></td><td data-label="Description">Never a candidate. Wins over every other rule.</td><td data-label="Default"><code>[]</code></td></tr><tr><td><code>repositoryFilters.includeForks</code></td><td data-label="Description">Consider forks</td><td data-label="Default"><code>false</code></td></tr><tr><td><code>repositoryFilters.includeArchived</code></td><td data-label="Description">Consider archived repositories</td><td data-label="Default"><code>false</code></td></tr><tr><td><code>productionBranchOverrides</code></td><td data-label="Description">Per-repository production branch, keyed by <code>Repo</code> or <code>Owner/Repo</code></td><td data-label="Default"><code>{}</code></td></tr><tr><td><code>projectMappings</code></td><td data-label="Description">Explicit repository to Vercel project mapping</td><td data-label="Default"><code>{}</code></td></tr><tr><td><code>httpHealthCheck</code></td><td data-label="Description">Run one lightweight HTTP check during <code>dev deploy verify</code></td><td data-label="Default"><code>true</code></td></tr><tr><td><code>deploymentTimeoutSeconds</code></td><td data-label="Description">How long sync waits for a deployment</td><td data-label="Default"><code>600</code></td></tr><tr><td><code>pollIntervalSeconds</code></td><td data-label="Description">How often sync checks deployment state</td><td data-label="Default"><code>10</code></td></tr><tr><td><code>maxRepositoriesPerOwner</code></td><td data-label="Description">Upper bound when enumerating an owner</td><td data-label="Default"><code>1000</code></td></tr></tbody></table></div>
+<p>Repository names in the filter lists match either <code>Repo-Name</code> or <code>Owner/Repo-Name</code>, case-insensitively.</p>
+<h3 id="vercel-token">Vercel token</h3>
+<p>Your Vercel token is <strong>never</strong> stored in <code>config.json</code>. DevTools reads it from the <code>VERCEL_TOKEN</code> environment variable only, and never writes it to a log or report.</p>
+<pre tabindex="0"><code>$env:VERCEL_TOKEN = &quot;your-token&quot;</code></pre>
+<p><code>VERCEL_TEAM_ID</code> overrides <code>vercelTeam</code> when set.</p>
+<p>See <a href="/docs/deployments">deployments</a> for the full guide.</p>
+<h2 id="backup-settings">Backup settings</h2>
+<p>GitHub (<code>origin</code>) is always DevTools' primary remote. The <code>backup</code> section is optional and lets you configure <strong>one</strong> secondary remote — GitLab or Bitbucket — that <code>dev backup</code> pushes to in addition to GitHub. Configuration files written before this shipped keep working: the section is optional and every missing field falls back to a safe default (no secondary remote configured).</p>
+<pre tabindex="0"><code>{
+  &quot;backup&quot;: {
+    &quot;provider&quot;: &quot;&quot;,
+    &quot;namespaceOrWorkspace&quot;: &quot;&quot;,
+    &quot;protocol&quot;: &quot;ssh&quot;,
+    &quot;remoteName&quot;: &quot;backup&quot;
+  }
+}</code></pre>
+<div class="table" tabindex="0" role="group" aria-label="Table: Key, Description, Default"><table><thead><tr><th>Key</th><th>Description</th><th>Default</th></tr></thead><tbody><tr><td><code>provider</code></td><td data-label="Description">Secondary provider: <code>gitlab</code>, <code>bitbucket</code>, or <code>&quot;&quot;</code> for none</td><td data-label="Default"><code>&quot;&quot;</code></td></tr><tr><td><code>namespaceOrWorkspace</code></td><td data-label="Description">GitLab namespace/group, or Bitbucket workspace slug. Not a secret — just a path segment.</td><td data-label="Default"><code>&quot;&quot;</code></td></tr><tr><td><code>protocol</code></td><td data-label="Description"><code>ssh</code> or <code>https</code> — which URL DevTools builds when adding the remote</td><td data-label="Default"><code>ssh</code></td></tr><tr><td><code>remoteName</code></td><td data-label="Description">The git remote name DevTools looks for and pushes to</td><td data-label="Default"><code>backup</code></td></tr></tbody></table></div>
+<p>Run <code>dev backup setup</code> to fill this in interactively; run <code>dev backup status</code> to see which repositories currently have a <code>remoteName</code> remote configured.</p>
+<h3 id="no-credentials-are-ever-stored">No credentials are ever stored</h3>
+<p>DevTools never stores a GitLab or Bitbucket token, password, or app password anywhere — not in <code>config.json</code>, not in a constructed URL. The <code>backup</code> remote's URL lives only in each repository's own <code>.git/config</code>, exactly like <code>origin</code> does. Authentication for pushes to it relies entirely on whatever you already use for git: an SSH key/agent, or Git Credential Manager for HTTPS.</p>
+<p><code>dev backup setup</code> also does not create the destination repository — it only wires the local git remote. Create an empty repository with the same name on GitLab or Bitbucket first; setup shows you the exact URL it expects before adding the remote.</p>
+<h2 id="local-data-1">Local data</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: File, Purpose"><table><thead><tr><th>File</th><th>Purpose</th></tr></thead><tbody><tr><td><code>config/recent-projects.json</code></td><td>Recent Projects history (not committed)</td></tr><tr><td><code>reports/deployments/latest.json</code></td><td>Latest deployment report (not committed)</td></tr></tbody></table></div>
+<h2 id="changing-settings">Changing settings</h2>
+<p>Prefer the guided menus:</p>
+<pre tabindex="0"><code>dev configure    # Full setup wizard
+dev settings     # Change one setting at a time</code></pre>
+<p>Manual editing of <code>config.json</code> is supported but rarely needed.</p>
+<p>If the file gets damaged, run <code>dev configure</code>. DevTools keeps the damaged file next to it as <code>config.damaged-&lt;date&gt;.json</code>, so you can copy back sections such as <code>deployments</code> and <code>backup</code>.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="/docs/installation">Installation</a></li><li><a href="/docs/commands">Command reference</a></li><li><a href="/docs/deployments">Deployment Manager</a></li></ul>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/commands"><span>Previous</span> Commands</a><a href="/docs/plugins"><span>Next</span> Plugins</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/configuration.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration" aria-current="page">Configuration</a><ol><li><a href="#settings">Settings</a></li><li><a href="#project-settings">Project settings</a></li><li><a href="#local-data">Local data</a></li><li><a href="#deployment-settings">Deployment settings</a></li><li><a href="#backup-settings">Backup settings</a></li><li><a href="#local-data-1">Local data</a></li><li><a href="#changing-settings">Changing settings</a></li><li><a href="#see-also">See also</a></li></ol></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

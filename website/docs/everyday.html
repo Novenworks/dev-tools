@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everyday use: DevTools</title>
+<meta name="description" content="Catch up, switch computers, clean up after a merged pull request, return to an old project, and publish.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/everyday">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Everyday use: DevTools">
+<meta property="og:description" content="Catch up, switch computers, clean up after a merged pull request, return to an old project, and publish.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/everyday">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/everyday.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Everyday use</h1>
+<p>Five situations and the commands that get you through them. Every screen below was recorded on Windows with a small demo workspace.</p>
+<h2 id="you-come-back-and-others-kept-working">You come back and others kept working</h2>
+<pre tabindex="0"><code>dev sync
+dev status</code></pre>
+<p><code>dev sync</code> brings every project you left clean up to date. <code>dev status</code> then lists only the projects that need you, and why.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/status.png" alt="dev status lists three projects that need attention: unsaved changes, a commit that is not on GitHub, and a branch that was deleted" width="860" height="309" loading="lazy" decoding="async"></span></p>
+<p>A plain <code>git pull</code> in every folder does not tell you this. For the same seven projects it prints:</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/pull.png" alt="git pull says Already up to date five times and never names a project" width="860" height="399" loading="lazy" decoding="async"></span></p>
+<p>Two of the projects that are &quot;already up to date&quot; hold work that exists only on that computer.</p>
+<h2 id="you-switch-computers">You switch computers</h2>
+<p>Before you leave:</p>
+<pre tabindex="0"><code>dev backup</code></pre>
+<p>It shows every file and every commit that exists only on this computer. Nothing is uploaded until you agree. A project with a merge conflict or with new files that look like secrets is skipped, with the reason.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/backup.png" alt="dev backup lists one new file and one saved commit, then asks" width="860" height="377" loading="lazy" decoding="async"></span></p>
+<p>On the other computer, <code>dev clone</code> downloads the projects that are missing and <code>dev sync</code> updates the rest.</p>
+<h2 id="your-pull-request-was-merged">Your pull request was merged</h2>
+<p>GitHub deleted the branch, and your copy is still on it. The next <code>git pull</code> fails with a message about a ref that was not fetched.</p>
+<pre tabindex="0"><code>dev repos</code></pre>
+<p>Choose <strong>Repair broken upstreams</strong>. DevTools checks that nothing on the branch is missing from main, shows what it will do, and asks. If something would be left behind, it refuses.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/repair.png" alt="DevTools finds the deleted branch, shows the safety checks, and moves the project back to main" width="860" height="962" loading="lazy" decoding="async"></span></p>
+<p>The old branch stays on your computer. <strong>Branch cleanup</strong> in the same menu removes it later, if Git can prove that it was merged.</p>
+<h2 id="you-return-to-an-old-project">You return to an old project</h2>
+<pre tabindex="0"><code>dev summary docs-site
+dev start docs-site</code></pre>
+<p><code>dev summary</code> shows the last commits and what was never finished. <code>dev start</code> opens the editor, the dev server, and the docs together. A command that comes from the project is shown to you first and runs only if you agree.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/start.png" alt="dev start opens the editor, then shows the command it would run and asks" width="860" height="377" loading="lazy" decoding="async"></span></p>
+<p>You do not need the exact name. <code>dev open docs</code> finds it too.</p>
+<h2 id="you-have-something-to-show">You have something to show</h2>
+<pre tabindex="0"><code>dev publish client-portal</code></pre>
+<p>It takes a project online one question at a time: save your changes, create a private repository if there is none, upload, and open a pull request. Say no at any point and it stops there.</p>
+<p><span class="shot" tabindex="0" role="group" aria-label="Screenshot"><img src="/docs/screens/publish.png" alt="dev publish lists the file it will save and asks for a description" width="860" height="354" loading="lazy" decoding="async"></span></p>
+<h2 id="more">More</h2>
+<ul><li>Pin the projects you use most with <code>dev favorites</code>.</li><li>Keep work and personal projects apart with <code>dev workspace</code>.</li><li>Give a project its own editor, dev server, and notes with <code>dev profile</code>. See <a href="/docs/configuration#project-settings">configuration</a>.</li><li>Add your own commands with <a href="/docs/plugins">plugins</a>.</li><li>See the <a href="/docs/commands">command reference</a> for everything else.</li></ul>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs"><span>Previous</span> Get started</a><a href="/docs/installation"><span>Next</span> Installation</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/everyday.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday" aria-current="page">Everyday use</a><ol><li><a href="#you-come-back-and-others-kept-working">You come back and others kept working</a></li><li><a href="#you-switch-computers">You switch computers</a></li><li><a href="#your-pull-request-was-merged">Your pull request was merged</a></li><li><a href="#you-return-to-an-old-project">You return to an old project</a></li><li><a href="#you-have-something-to-show">You have something to show</a></li><li><a href="#more">More</a></li></ol></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

@@ -99,7 +99,7 @@ GitHub Actions runs the tests in both PowerShell 7 and Windows PowerShell 5.1. D
 
 ## Questions
 
-Open a [GitHub Discussion](https://github.com/Novenworks/dev-tools/discussions) or an issue if you are unsure where to start.
+[Open an issue](https://github.com/Novenworks/dev-tools/issues/new/choose) if you are unsure where to start.
 
 ## License
 

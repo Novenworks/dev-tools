@@ -28,7 +28,9 @@
 <header class="top wrap">
   <a class="name" href="/">DevTools</a>
   <nav aria-label="Main">
-    <a href="#commands">Commands</a>
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
     <a href="#install">Install</a>
     <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
   </nav>
@@ -54,30 +56,35 @@
 </section>
 
 <section class="why wrap" aria-labelledby="why-title">
-  <h2 id="why-title">Four projects, up&nbsp;close</h2>
+  <h2 id="why-title">What git&nbsp;pull won’t tell&nbsp;you</h2>
+  <p class="lead">Four projects from one folder. A script that runs git pull in each of them finds nothing to worry about in the second and third. Both hold work that exists only on this computer.</p>
   <ol>
     <li>
       <svg viewBox="0 0 120 230" aria-hidden="true"><path class="t" d="M60 230V60"/><circle class="c" cx="60" cy="190" r="7"/><circle class="c" cx="60" cy="145" r="7"/><circle class="new" cx="60" cy="60" r="11"/><text x="80" y="80">Add the calendar</text><text x="80" y="93">endpoint</text></svg>
-      <h3>Behind</h3><p class="which"><code>booking-api</code> <b>Updated</b></p>
-      <p>GitHub had one newer commit and this copy had nothing of its own. DevTools moved it forward.</p>
+      <h3>Behind</h3><p class="which"><code>booking-api</code></p>
+      <dl class="said"><div><dt>git pull</dt><dd data-screen="loop">Fast-forward</dd></div><div><dt>dev sync</dt><dd data-screen="sync">Updated: booking-api (1 commit(s))</dd></div></dl>
+      <p>GitHub had one newer commit and this copy had nothing of its own, so it moved forward.</p>
     </li>
     <li class="kept">
       <svg viewBox="0 0 120 230" aria-hidden="true"><path class="t" d="M60 230V60"/><path class="loose" d="M60 48V26"/><circle class="c" cx="60" cy="190" r="7"/><circle class="c" cx="60" cy="125" r="7"/><circle class="c" cx="60" cy="60" r="7"/><circle class="open" cx="60" cy="16" r="9"/><text class="mine" x="80" y="20">login.css</text></svg>
-      <h3>Unsaved work</h3><p class="which"><code>client-portal</code> <b>Left alone</b></p>
-      <p>A new file, login.css, was never committed. It stays exactly where you left it.</p>
+      <h3>Unsaved work</h3><p class="which"><code>client-portal</code></p>
+      <dl class="said"><div><dt>git pull</dt><dd data-screen="loop">Already up to date.</dd></div><div><dt>dev sync</dt><dd data-screen="sync">Skipped: client-portal - local changes</dd></div></dl>
+      <p>A new file, login.css, was never committed. It stays exactly where it is.</p>
     </li>
     <li class="kept">
       <svg viewBox="0 0 120 230" aria-hidden="true"><path class="t" d="M60 230V60"/><path class="ahead" d="M60 60V16"/><circle class="c" cx="60" cy="190" r="7"/><circle class="c" cx="60" cy="125" r="7"/><circle class="c" cx="60" cy="60" r="7"/><circle class="own" cx="60" cy="16" r="9"/><text class="mine" x="80" y="13">Write the</text><text class="mine" x="80" y="26">install guide</text></svg>
-      <h3>Not uploaded</h3><p class="which"><code>docs-site</code> <b>Left alone</b></p>
-      <p>One commit exists only on this computer. DevTools never uploads anything on its own.</p>
+      <h3>Not uploaded</h3><p class="which"><code>docs-site</code></p>
+      <dl class="said"><div><dt>git pull</dt><dd data-screen="loop">Already up to date.</dd></div><div><dt>dev sync</dt><dd data-screen="sync">Skipped: docs-site - local commits not pushed yet</dd></div></dl>
+      <p>One commit was never uploaded. DevTools uploads nothing on its own.</p>
     </li>
     <li class="kept gone">
       <svg viewBox="0 0 120 230" aria-hidden="true"><path class="t" d="M60 230V104"/><circle class="c" cx="60" cy="190" r="7"/><circle class="c" cx="60" cy="147" r="7"/><circle class="own" cx="60" cy="104" r="9"/><text class="mine" x="80" y="108">fix-rounding</text></svg>
-      <h3>Branch deleted</h3><p class="which"><code>invoice-tool</code> <b>Left alone</b></p>
+      <h3>Branch deleted</h3><p class="which"><code>invoice-tool</code></p>
+      <dl class="said"><div><dt>git pull</dt><dd data-screen="loop">no such ref was fetched.</dd></div><div><dt>dev sync</dt><dd data-screen="sync">Skipped: invoice-tool - origin/fix-rounding no longer exists</dd></div></dl>
       <p>Its branch is gone on GitHub, often because the pull request was merged. <code>dev&nbsp;repos</code> can move you back to main.</p>
     </li>
   </ol>
-  <p class="source">Real results from a seven-project demo folder, recorded on Windows. The other three were already current.</p>
+  <p class="source">Recorded on Windows in a demo folder with seven projects. The other three were current. git pull does not print project names; we added them here.</p>
 </section>
 
 <section class="never" aria-labelledby="never-title">
@@ -89,17 +96,35 @@
 
 <section class="day" id="commands" aria-labelledby="day-title">
   <div class="wrap">
-    <h2 id="day-title">Then get on with the&nbsp;day</h2>
+    <h2 id="day-title">For days like&nbsp;these</h2>
     <div class="screens">
-      <figure class="wide"><figcaption><code>dev status</code> <span>Which projects need you, and why.</span></figcaption><!-- screen:status --><pre tabindex="0" role="region" aria-label="What dev status prints"><span class="g">  Repositories                7</span>
+      <figure class="wide"><figcaption><h3>You were away for a week</h3><p>Run <code>dev sync</code>, then ask which projects still need you. Only those are listed, each with the&nbsp;reason.</p></figcaption>
+        <div class="window"><p class="bar"><span>PS C:\Projects&gt;</span> dev status</p><!-- screen:status --><pre tabindex="0" role="region" aria-label="What dev status prints"><span class="g">  Repositories                7</span>
 <span class="g">  Needing attention           3</span>
 
 <span class="c">    Repository            Branch        Status          Detail</span>
 
 <span class="y">  ! client-portal         main          Local changes   1 untracked file(s)</span>
 <span class="y">  ! docs-site             main          Ahead           1 commit(s) not on GitHub</span>
-<span class="y">  ! invoice-tool          fix-rounding  Upstream gone   origin/fix-rounding no longer exists</span></pre><!-- /screen:status --></figure>
-      <figure><figcaption><code>dev start</code> <span>Editor, dev server and docs, opened together. A project’s own commands need your&nbsp;yes.</span></figcaption><!-- screen:start --><pre tabindex="0" role="region" aria-label="What dev start prints"><span class="c">[1/2] editor</span>
+<span class="y">  ! invoice-tool          fix-rounding  Upstream gone   origin/fix-rounding no longer exists</span></pre><!-- /screen:status --></div></figure>
+      <figure><figcaption><h3>Your pull request was merged</h3><p>GitHub deleted the branch and your copy is stuck on it. DevTools checks that nothing is lost, then moves you back.</p></figcaption>
+        <div class="window"><p class="bar"><span>PS C:\Projects&gt;</span> dev repos</p><!-- screen:repair --><pre tabindex="0" role="region" aria-label="What dev repos prints"><span class="c">  Safety checks</span>
+<span class="g">    Working tree is clean: yes</span>
+<span class="g">    Conflicts or operations in progress: none</span>
+<span class="g">    Commits on fix-rounding missing from main: 0</span>
+<span class="g">    Branch deletion: DevTools never deletes a branch during repair</span>
+
+
+<span class="n">[Y] Repair</span>
+<span class="g">[N] Skip</span>
+
+Repair invoice-tool?:
+
+<span class="n">Repaired invoice-tool.</span>
+<span class="g">  Switched to main.</span>
+<span class="g">  main now tracks origin/main.</span></pre><!-- /screen:repair --></div></figure>
+      <figure><figcaption><h3>You reopen an old project</h3><p>Editor, dev server and docs, opened together. A command that comes from the project needs your&nbsp;yes.</p></figcaption>
+        <div class="window"><p class="bar"><span>PS C:\Projects&gt;</span> dev start storefront</p><!-- screen:start --><pre tabindex="0" role="region" aria-label="What dev start prints"><span class="c">[1/2] editor</span>
 <span class="g">  Opening storefront in Explorer...</span>
 
 <span class="c">[2/2] dev</span>
@@ -109,8 +134,21 @@
 <span class="g">  which runs: next dev</span>
 <span class="g">  It comes from package.json. Only continue if you trust this project.</span>
 
-Run it, and remember this answer? (y/N):</pre><!-- /screen:start --></figure>
-      <figure><figcaption><code>dev publish</code> <span>Commit, upload and open a pull request. It asks before every&nbsp;step.</span></figcaption><!-- screen:publish --><pre tabindex="0" role="region" aria-label="What dev publish prints"><span class="c">Publish: client-portal</span>
+Run it, and remember this answer? (y/N):</pre><!-- /screen:start --></div></figure>
+      <figure><figcaption><h3>You switch computers</h3><p>See every file and commit that exists only on this one, before you close the lid. Nothing is uploaded until you&nbsp;agree.</p></figcaption>
+        <div class="window"><p class="bar"><span>PS C:\Projects&gt;</span> dev backup</p><!-- screen:backup --><pre tabindex="0" role="region" aria-label="What dev backup prints"><span class="c">Repositories</span>
+
+<span class="y">  client-portal (main)</span>
+<span class="g">    new      login.css</span>
+<span class="y">  docs-site (main)</span>
+<span class="g">    1 saved commit(s) not on GitHub yet</span>
+
+<span class="n">[Y] Yes</span>
+<span class="g">[N] Cancel</span>
+
+Create backup commits and push them now?:</pre><!-- /screen:backup --></div></figure>
+      <figure><figcaption><h3>You have something to show</h3><p>Commit, upload and open a pull request, one question at a time. Say no and it stops&nbsp;there.</p></figcaption>
+        <div class="window"><p class="bar"><span>PS C:\Projects&gt;</span> dev publish client-portal</p><!-- screen:publish --><pre tabindex="0" role="region" aria-label="What dev publish prints"><span class="c">Publish: client-portal</span>
 
 <span class="g">DevTools asks before each step that changes something.</span>
 
@@ -119,17 +157,17 @@ Run it, and remember this answer? (y/N):</pre><!-- /screen:start --></figure>
 <span class="g">    new      login.css</span>
 
 Describe this change (Enter to cancel):
-Commit 1 file(s) to main? (y/N):</pre><!-- /screen:publish --></figure>
+Commit 1 file(s) to main? (y/N):</pre><!-- /screen:publish --></div></figure>
     </div>
     <dl class="more">
       <div><dt>dev open</dt><dd>Find a project by part of its name</dd></div>
-      <div><dt>dev backup</dt><dd>Upload commits that exist only here</dd></div>
       <div><dt>dev clone</dt><dd>Download the projects you are missing</dd></div>
-      <div><dt>dev summary</dt><dd>Recent work in a project</dd></div>
-      <div><dt>dev repos</dt><dd>Repair branches and tidy up</dd></div>
+      <div><dt>dev summary</dt><dd>See recent work in a project</dd></div>
+      <div><dt>dev workspace</dt><dd>Keep work and personal projects apart</dd></div>
+      <div><dt>dev favorites</dt><dd>Pin the projects you use most</dd></div>
       <div><dt>dev doctor</dt><dd>Check that this computer is ready</dd></div>
     </dl>
-    <p><a href="https://github.com/Novenworks/dev-tools/blob/main/docs/commands.md">See every command</a></p>
+    <p><a href="/docs/commands">See every command</a></p>
   </div>
 </section>
 
@@ -143,20 +181,21 @@ Commit 1 file(s) to main? (y/N):</pre><!-- /screen:publish --></figure>
       <li><h3>Open a new window</h3><p>Type this. It asks where your projects are and who owns them on GitHub.</p>
         <div class="cmd"><code id="c2">dev</code><button type="button" data-copy="c2" aria-label="Copy dev">Copy</button></div></li>
     </ol>
-    <p class="other">On macOS or Linux, or prefer to install with Git? <a href="https://github.com/Novenworks/dev-tools/blob/main/docs/installation.md">See the installation guide</a></p>
+    <p class="other">On macOS or Linux, or prefer to install with Git? <a href="/docs/installation">See the installation guide</a>. Want to see each step first? <a href="/docs">Get started</a></p>
   </div>
 </section>
 
 <section class="facts wrap" aria-labelledby="facts-title">
   <h2 id="facts-title">Before you download</h2>
   <dl>
+    <div><dt>Who should skip it?</dt><dd>With two or three projects, git pull is enough. If you prefer windows and buttons, <a href="https://desktop.github.com">GitHub Desktop</a> is good at that. Both work next to DevTools.</dd></div>
     <div><dt>What do I need?</dt><dd>Windows with PowerShell 5.1 or later, which Windows already includes, plus <a href="https://git-scm.com/downloads">Git</a> and the <a href="https://cli.github.com/">GitHub command line tool</a>. <code>dev&nbsp;doctor</code> tells you what is missing.</dd></div>
     <div><dt>What does it cost?</dt><dd>Nothing. The code is open under the MIT license.</dd></div>
-    <div><dt>What leaves my computer?</dt><dd>No usage data, and there is no DevTools account. It uses the GitHub sign-in you already have. The <a href="https://github.com/Novenworks/dev-tools/blob/main/SECURITY.md">security page</a> lists every service it can reach.</dd></div>
+    <div><dt>What leaves my computer?</dt><dd>No usage data, and there is no DevTools account. It uses the GitHub sign-in you already have. The <a href="/docs/security">security page</a> lists every service it can reach.</dd></div>
     <div><dt>How long does a sync take?</dt><dd>300 projects took 93 seconds on a Windows test machine, eight at a time. That test skips the internet, so yours will also wait for GitHub.</dd></div>
     <div><dt>How do I remove it?</dt><dd>Run <code>dev self uninstall</code>, then delete its folder. Your projects are not touched.</dd></div>
-    <div><dt>Found a problem?</dt><dd><a href="https://github.com/Novenworks/dev-tools/issues">Open an issue</a>. <code>dev&nbsp;self&nbsp;info</code> shows the details that help.</dd></div>
   </dl>
+  <p class="now"><!-- latest -->The current version is <a href="/changelog#v101">1.0.1</a>, from <time datetime="2026-12-24">24 December 2026</time>.<!-- /latest --> The <a href="/roadmap">roadmap</a> says what may come next, and <a href="https://github.com/Novenworks/dev-tools/issues/new/choose">you can ask for something</a>.</p>
 </section>
 </main>
 
@@ -165,8 +204,10 @@ Commit 1 file(s) to main? (y/N):</pre><!-- /screen:publish --></figure>
     <p class="last"><span>Type <code>dev</code>.</span></p>
     <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a></p>
     <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
       <a href="https://github.com/Novenworks/dev-tools">Source code</a>
-      <a href="https://github.com/Novenworks/dev-tools/blob/main/CHANGELOG.md">What changed</a>
       <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
       <a href="https://novenworks.com">Made by Novenworks</a>
     </nav>

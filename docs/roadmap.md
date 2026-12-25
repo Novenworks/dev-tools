@@ -1,85 +1,38 @@
-# DevTools Roadmap
+# Roadmap
 
-Public summary of DevTools milestones. Detailed issue tracking lives in GitHub Issues and [`.github/milestones.md`](../.github/milestones.md).
+DevTools 1.0 is complete. Commands, settings, and exit codes keep working until 2.0.
 
----
+What comes next depends on what people run into. [Tell us what you need](https://github.com/Novenworks/dev-tools/issues/new/choose), or add a thumbs up to an [existing request](https://github.com/Novenworks/dev-tools/issues).
 
-## v0.4.0 — Developer Command Center
+## Now
 
-**Status:** Shipped.
+- **More real computers.** Every change is tested on Windows Server 2022 and 2025, macOS, and Linux. Reports from Windows 10 and 11 desktops help most.
+- **Fixes for 1.0.** They come before anything new.
 
-**Completed:**
+## Ideas
 
-- Global install
-- Recent Projects
-- Project Info
-- Quick Actions
-- `dev test`
-- `dev self`
-- Automated validation
-- GitHub Actions CI
-- Documentation structure
-- Improved installation flow
+These are not promised and have no date.
 
----
+- **Install with winget or Scoop** instead of a zip.
+- **Signed releases,** so Windows can show who made the download. Today each one has a checksum.
+- **Look inside files for secrets.** Backup and publish check only file names today.
+- **Download from GitLab and Bitbucket.** Today they work as a second place for backups.
+- **Compare two computers** and see which one has the newest work.
+- **A desktop app.** There is a [proposal](platform-portability-roadmap.md), and no decision yet.
 
-## v0.5.0 — Repository Intelligence
+## Not planned
 
-**Status:** Shipped.
+- Replacing Git, GitHub Desktop, or your editor.
+- Committing, uploading, or merging without asking you.
+- An account, or collecting data about how you use DevTools.
 
-**Completed:**
+## Done
 
-- One shared repository state model behind status, sync, repair, and reporting
-- `dev sync` — fetch, classify, and fast-forward only what is safe (`dev update` still works)
-- Repository Health (`dev status`) with counts and filters for large workspaces
-- Detailed classifications replacing "Could not update"
-- Guided upstream repair for deleted remote branches
-- Safe merged-branch cleanup
-- Repository maintenance menu (`dev repos`) and single-repository actions
-- Diagnostic report export (`reports/repositories/`)
-- Progress feedback at ~300-repository scale
-- Deployment Manager (`dev deploy`) — audit, plan, sync, and verify Vercel projects
-- Behavioral test suite with local Git fixtures
+| Version | What it brought |
+| --- | --- |
+| [1.0](../CHANGELOG.md#v100) | Favorites, project profiles, `dev start`, guided publish, summaries, plugins, workspaces, a zip download, macOS and Linux |
+| [0.5](../CHANGELOG.md#v050) | Safe sync, repository health, branch repair and cleanup, reports, Vercel deployments |
+| [0.4](../CHANGELOG.md#v040) | The `dev` command in every window, recent projects, project info, automatic tests |
+| [0.3](../CHANGELOG.md#v030) | The first public version: setup, Doctor, clone, status, and backup |
 
----
-
-## v0.5.x — Stabilization
-
-**Status:** Shipped in v1.0.0.
-
-**Done:**
-
-- Favorites, project profiles, `.devtools.json`, and workspaces
-- `dev start` with dev server detection
-- Guided publish
-- Safer installer and self-update
-- First-run and navigation fixes
-- Progress for clone and backup
-- README screenshots
-- Clean Windows install test
-- Sync checked with 300 repositories
-
----
-
-## v1.0.0 — Stable Public Release
-
-**Status:** Current release.
-
-**Goals:**
-
-- Stable command interface
-- Complete documentation
-- Mature onboarding
-- Reliable automated validation
-- Contributor-friendly workflow
-- Installation packaging
-
----
-
-## Future ideas
-
-All shipped: plugins, macOS and Linux support, project summaries, dev server launch, and the [website](https://github.com/Novenworks/dev-tools/blob/main/docs/design/website.md).
-
-The [StackPort proposal](platform-portability-roadmap.md) waits for a decision by the owner.
-
-See [completion-checklist.md](completion-checklist.md) for the status of every item, and [`.github/ISSUES_TO_CREATE.md`](../.github/ISSUES_TO_CREATE.md) for issue drafts.
+The [completion checklist](completion-checklist.md) shows how each part was checked.

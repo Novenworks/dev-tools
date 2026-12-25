@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deployments: DevTools</title>
+<meta name="description" content="Check which repositories are on Vercel, and add the ones that are missing.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/deployments">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Deployments: DevTools">
+<meta property="og:description" content="Check which repositories are on Vercel, and add the ones that are missing.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/deployments">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/deployments.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Deployment Manager</h1>
+<p>Find every website you have on GitHub, compare it with Vercel, and fix what is missing — without opening 200 repositories and 50 Vercel projects by hand.</p>
+<p>Deployment Manager is <strong>optional</strong>. DevTools works fully without it, and <code>dev doctor</code> stays green whether or not Vercel is connected.</p>
+<h2 id="what-it-does">What it does</h2>
+<pre tabindex="0"><code>GitHub repositories
+        |
+   discover eligible repositories
+        |
+   inspect deployability
+        |
+   compare against Vercel projects
+        |
+   classify every candidate
+        |
+   preview proposed actions   (dev deploy plan)
+        |
+   apply with your approval   (dev deploy sync)
+        |
+   verify production          (dev deploy verify)</code></pre>
+<p>Once a repository is connected through Vercel's Git integration, future merges to the production branch deploy automatically. DevTools handles <strong>discovery, onboarding, auditing, and verification</strong> — not repeated redeployment of healthy sites.</p>
+<h2 id="commands">Commands</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Command, Changes anything?, What it does"><table><thead><tr><th>Command</th><th>Changes anything?</th><th>What it does</th></tr></thead><tbody><tr><td><code>dev deploy</code></td><td data-label="Changes anything?">No (menu)</td><td data-label="What it does">Interactive Deployment Manager</td></tr><tr><td><code>dev deploy audit</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="What it does">Compare every eligible repository against Vercel</td></tr><tr><td><code>dev deploy plan</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="What it does">Show exactly what <code>sync</code> would create</td></tr><tr><td><code>dev deploy sync</code></td><td data-label="Changes anything?"><strong>Yes</strong></td><td data-label="What it does">Create missing projects and start first deployments, after you approve</td></tr><tr><td><code>dev deploy verify</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="What it does">Check that production deployments are healthy</td></tr><tr><td><code>dev deploy status</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="What it does">Show deployment settings and readiness</td></tr><tr><td><code>dev deploy help</code></td><td data-label="Changes anything?"><strong>No</strong></td><td data-label="What it does">Command help</td></tr></tbody></table></div>
+<h3 id="options">Options</h3>
+<div class="table" tabindex="0" role="group" aria-label="Table: Option, Applies to, Meaning"><table><thead><tr><th>Option</th><th>Applies to</th><th>Meaning</th></tr></thead><tbody><tr><td><code>--apply</code></td><td data-label="Applies to"><code>sync</code></td><td data-label="Meaning">Skip the interactive confirmation. <strong>This creates real Vercel projects and deployments.</strong></td></tr><tr><td><code>--owner NAME</code></td><td data-label="Applies to">all</td><td data-label="Meaning">Audit one GitHub owner instead of every configured owner</td></tr><tr><td><code>--no-http</code></td><td data-label="Applies to"><code>verify</code></td><td data-label="Meaning">Skip the production URL health check</td></tr></tbody></table></div>
+<p><code>dev deploy sync --apply</code> exists for automation. Use it only when you have already reviewed <code>dev deploy plan</code>.</p>
+<p>Scripts can use the exit code. <code>sync</code> returns 0 only when every change is confirmed live, so a failed, unfinished, or unconfirmed deployment returns 1. <code>verify</code> returns 0 only when every matched project is <code>READY</code>, its URL responds, and nothing was left unchecked. A build that is still running counts as not ready.</p>
+<h2 id="first-run">First run</h2>
+<pre tabindex="0"><code># 1. See the current state. Nothing is changed.
+dev deploy audit
+
+# 2. See exactly what would be created. Nothing is changed.
+dev deploy plan
+
+# 3. Approve and apply.
+dev deploy sync
+
+# 4. Confirm production is healthy. Nothing is changed.
+dev deploy verify</code></pre>
+<h2 id="connecting-vercel">Connecting Vercel</h2>
+<p>DevTools reads your Vercel token from an environment variable. <strong>It is never stored in <code>config.json</code>, never written to a report, and never printed.</strong></p>
+<pre tabindex="0"><code># Current PowerShell session only
+$env:VERCEL_TOKEN = &quot;your-token&quot;
+dev deploy audit</code></pre>
+<p>Create a token at <a href="https://vercel.com/account/tokens">https://vercel.com/account/tokens</a>.</p>
+<h3 id="team-accounts">Team accounts</h3>
+<p>If your projects live in a Vercel team, set the team once in <code>config.json</code>:</p>
+<pre tabindex="0"><code>{
+  &quot;deployments&quot;: {
+    &quot;vercelTeam&quot;: &quot;your-team-slug&quot;
+  }
+}</code></pre>
+<p>A team <strong>slug</strong> is not a secret, so storing it is safe. <code>VERCEL_TEAM_ID</code> in the environment overrides it when set.</p>
+<h3 id="persisting-the-token">Persisting the token</h3>
+<p>Persisting <code>VERCEL_TOKEN</code> to your user environment means any program running as you can read it. It is a credential with write access to your Vercel account — treat it like a password, scope it as narrowly as Vercel allows, and rotate it if it may have been exposed.</p>
+<pre tabindex="0"><code># Persist for your user account (understand the risk above first)
+[Environment]::SetEnvironmentVariable('VERCEL_TOKEN', 'your-token', 'User')</code></pre>
+<p>Never put the token in a script, a tracked file, or a commit.</p>
+<h2 id="which-repositories-are-considered">Which repositories are considered?</h2>
+<p>Deployment Manager is conservative by default. A repository becomes a <strong>candidate</strong> only when it matches your rules.</p>
+<p>Rules apply in this order — the first match wins:</p>
+<ol><li><code>excludeRepositories</code> — always skipped</li><li><code>includeRepositories</code> — always a candidate (overrides archived, fork, and template)</li><li>Archived repository — skipped unless <code>includeArchived</code> is on</li><li>Template repository — skipped</li><li>Fork — skipped unless <code>includeForks</code> is on</li><li><code>includeNamePatterns</code> — a candidate (default: <code>*demo*</code>, case-insensitive)</li><li>Everything else — skipped</li></ol>
+<p>Repository names are matched against both <code>Repo-Name</code> and <code>Owner/Repo-Name</code>.</p>
+<h2 id="is-it-actually-a-website">Is it actually a website?</h2>
+<p>Before proposing anything, DevTools inspects the repository's root <strong>remotely through GitHub</strong> — no cloning required.</p>
+<p>Recognized indicators include <code>package.json</code>, <code>next.config.*</code>, <code>vite.config.*</code>, <code>astro.config.*</code>, <code>svelte.config.*</code>, <code>nuxt.config.*</code>, <code>vercel.json</code>, <code>index.html</code>, and <code>src/</code>, <code>app/</code>, <code>pages/</code>, <code>public/</code> folders.</p>
+<p>Detected frameworks: Next.js, Nuxt, Astro, SvelteKit, Vite, React, Vue, Static HTML, or Other.</p>
+<p>A README-only repository, an empty repository, or a repository with no web application is classified <code>NOT_DEPLOYABLE</code> and is never proposed for creation.</p>
+<h2 id="how-repositories-are-matched-to-vercel-projects">How repositories are matched to Vercel projects</h2>
+<p>Matching is deliberately careful. A wrong match could attach your repository to somebody else's live site.</p>
+<p>Priority order:</p>
+<ol><li><strong>Vercel Git integration metadata</strong> — the project is linked to <code>owner/repo</code>. Definitive.</li><li><strong>Explicit mapping</strong> in <code>projectMappings</code>.</li><li><strong>A single, unambiguous normalized name match.</strong></li><li>Anything else → <code>AMBIGUOUS_MATCH</code>, reported for you to resolve.</li></ol>
+<p>A name or mapping match is only used when the project is connected to that same GitHub repository. A project connected to a different one is reported as <code>LINKED_TO_OTHER_REPOSITORY</code> and left alone, even if you mapped it.</p>
+<p>Name normalization lowercases, replaces spaces/underscores/dots with hyphens, collapses repeats, and trims:</p>
+<pre tabindex="0"><code>Green-Valley-Demo  -&gt;  green-valley-demo
+City_Books_Demo        -&gt;  city-books-demo</code></pre>
+<h3 id="ambiguity-example">Ambiguity example</h3>
+<pre tabindex="0"><code>GitHub:  acme-studio/Old-Mill-Demo
+
+Vercel:  old-mill-demo
+         old-mill-demo-8lrn</code></pre>
+<p>DevTools reports <code>AMBIGUOUS_MATCH</code> and does nothing. It will not pick one, will not create a third project, and will not modify either. Resolve it by adding a <code>projectMappings</code> entry, or by connecting the correct project to GitHub in Vercel.</p>
+<p>Definitive Git-integration matches are resolved first across the whole portfolio, so a project that clearly belongs to one repository is never claimed by another through a name-only match.</p>
+<h2 id="statuses">Statuses</h2>
+<div class="table" tabindex="0" role="group" aria-label="Table: Status, Meaning"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td><code>READY</code></td><td>Already deployed and healthy. No action needed.</td></tr><tr><td><code>MISSING_VERCEL_PROJECT</code></td><td>Not on Vercel yet. <code>sync</code> can create it.</td></tr><tr><td><code>NO_PRODUCTION_DEPLOYMENT</code></td><td>Project exists but has never deployed to production.</td></tr><tr><td><code>DEPLOYMENT_FAILED</code></td><td>The last production deployment failed or was canceled.</td></tr><tr><td><code>DEPLOYMENT_BUILDING</code></td><td>A production deployment is still building.</td></tr><tr><td><code>GIT_NOT_CONNECTED</code></td><td>The Vercel project has no connected Git repository.</td></tr><tr><td><code>LINKED_TO_OTHER_REPOSITORY</code></td><td>A Vercel project matched by name or mapping, but it is connected to a different repository.</td></tr><tr><td><code>PRODUCTION_BRANCH_MISMATCH</code></td><td>Vercel deploys from a different branch than expected.</td></tr><tr><td><code>NOT_DEPLOYABLE</code></td><td>No deployable web application detected.</td></tr><tr><td><code>SKIPPED</code></td><td>Skipped by the eligibility rules.</td></tr><tr><td><code>AMBIGUOUS_MATCH</code></td><td>More than one Vercel project could belong to this repository.</td></tr><tr><td><code>MAPPING_NOT_FOUND</code></td><td>A <code>projectMappings</code> entry names a Vercel project that does not exist. Usually a typo. Nothing is created.</td></tr><tr><td><code>AUTH_REQUIRED</code></td><td>Vercel authentication is needed before this can be checked.</td></tr><tr><td><code>UNKNOWN</code></td><td>DevTools could not determine the state, for example because a Vercel lookup failed. Nothing is deployed.</td></tr></tbody></table></div>
+<h2 id="what-sync-will-and-will-not-do">What sync will and will not do</h2>
+<p><strong>Sync will:</strong></p>
+<ul><li>Create a Vercel project for a deployable repository that has none</li><li>Connect it to the correct GitHub repository through Git integration</li><li>Set the production branch to the repository's real default branch (or your override)</li><li>Start the first production deployment if Vercel did not start one already</li><li>Wait for <code>READY</code>, <code>ERROR</code>, <code>CANCELED</code>, or the timeout</li><li>Continue to the next repository when one fails</li></ul>
+<p><strong>Sync will never:</strong></p>
+<ul><li>Modify, rename, redeploy, or delete a healthy project</li><li>Replace domains or aliases</li><li>Read, write, or copy environment variables</li><li>Change build settings or framework settings</li><li>Disconnect or reconnect GitHub on an existing project</li><li>Retry a failed build automatically — a failed build is reported for you to investigate</li><li>Act on an ambiguous match</li><li>Change anything in your GitHub repositories or local workspace</li></ul>
+<h3 id="idempotency">Idempotency</h3>
+<p>Running <code>dev deploy sync</code> twice does not create duplicates. On the second run the newly created project matches through Git integration, audits as <code>READY</code>, and no action is taken.</p>
+<h2 id="reports">Reports</h2>
+<p>Every operation writes a machine-readable report:</p>
+<pre tabindex="0"><code>reports/deployments/latest.json</code></pre>
+<p><code>reports/</code> is gitignored. Reports contain no tokens, no authorization headers, and no repository contents.</p>
+<pre tabindex="0"><code>{
+  &quot;generatedAt&quot;: &quot;2026-08-19T12:00:00Z&quot;,
+  &quot;operation&quot;: &quot;audit&quot;,
+  &quot;githubOwners&quot;: [&quot;acme-studio&quot;],
+  &quot;repositoriesDiscovered&quot;: 211,
+  &quot;summary&quot;: { &quot;READY&quot;: 44, &quot;MISSING_VERCEL_PROJECT&quot;: 11 },
+  &quot;repositories&quot;: [
+    {
+      &quot;githubOwner&quot;: &quot;acme-studio&quot;,
+      &quot;githubRepo&quot;: &quot;Harbor-Cafe-Demo&quot;,
+      &quot;defaultBranch&quot;: &quot;main&quot;,
+      &quot;eligible&quot;: true,
+      &quot;framework&quot;: &quot;Next.js&quot;,
+      &quot;vercelProjectName&quot;: &quot;harbor-cafe-demo&quot;,
+      &quot;matchMethod&quot;: &quot;GitIntegration&quot;,
+      &quot;productionUrl&quot;: &quot;https://harbor-cafe-demo.vercel.app&quot;,
+      &quot;deploymentState&quot;: &quot;READY&quot;,
+      &quot;status&quot;: &quot;READY&quot;
+    }
+  ]
+}</code></pre>
+<p>The read-only <code>audit</code> is safe to run unattended — for example from a scheduled task — because it can never modify anything.</p>
+<h2 id="configuration">Configuration</h2>
+<p>See <a href="/docs/configuration">configuration</a> for every deployment setting.</p>
+<p>Minimal example:</p>
+<pre tabindex="0"><code>{
+  &quot;deployments&quot;: {
+    &quot;provider&quot;: &quot;vercel&quot;,
+    &quot;vercelTeam&quot;: &quot;your-team-slug&quot;,
+    &quot;repositoryFilters&quot;: {
+      &quot;includeNamePatterns&quot;: [&quot;*demo*&quot;],
+      &quot;includeRepositories&quot;: [&quot;Client-Site-Without-Demo-In-Name&quot;],
+      &quot;excludeRepositories&quot;: [&quot;Owner/internal-tooling&quot;]
+    },
+    &quot;productionBranchOverrides&quot;: {
+      &quot;Owner/Legacy-Site&quot;: &quot;master&quot;
+    },
+    &quot;projectMappings&quot;: {
+      &quot;Owner/Old-Mill-Demo&quot;: &quot;old-mill-demo&quot;
+    }
+  }
+}</code></pre>
+<p>Configuration files written before Deployment Manager shipped keep working. Every missing field falls back to a safe default.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<h3 id="vercel-auth-required"><code>Vercel: AUTH REQUIRED</code></h3>
+<p><code>VERCEL_TOKEN</code> is not set in this PowerShell session. Set it and run the command again. Opening a new terminal clears a session-only variable.</p>
+<h3 id="vercel-team-x-was-not-found"><code>Vercel team 'x' was not found</code></h3>
+<p>Check the team slug in <code>config.json</code>, and confirm your token has access to that team.</p>
+<h3 id="ambiguous_match"><code>AMBIGUOUS_MATCH</code></h3>
+<p>Two or more Vercel projects could belong to one repository. Add a <code>projectMappings</code> entry, or connect the correct project to GitHub inside Vercel so the definitive Git-integration match applies.</p>
+<h3 id="mapping_not_found"><code>MAPPING_NOT_FOUND</code></h3>
+<p>A <code>projectMappings</code> entry names a Vercel project that does not exist. Check the spelling against the project name in Vercel. To create a new project instead, remove the entry.</p>
+<h3 id="linked_to_other_repository"><code>LINKED_TO_OTHER_REPOSITORY</code></h3>
+<p>The Vercel project with this name or mapping is connected to another repository, so DevTools will not deploy to it. If you renamed the repository on GitHub, reconnect it in the Vercel project settings. If a <code>projectMappings</code> entry points at the wrong project, correct it. If another repository simply uses the same project name, rename that project in Vercel or create yours there by hand.</p>
+<h3 id="production_branch_mismatch"><code>PRODUCTION_BRANCH_MISMATCH</code></h3>
+<p>Vercel deploys production from a different branch than the repository default. Either change it in Vercel, or add a <code>productionBranchOverrides</code> entry so DevTools expects that branch.</p>
+<h3 id="deployment_failed"><code>DEPLOYMENT_FAILED</code></h3>
+<p>The build failed on Vercel. DevTools does not retry it — open the project in Vercel and read the build log. Re-running the same commit would fail the same way.</p>
+<h3 id="github-api-rate-limit">GitHub API rate limit</h3>
+<p>The audit records the failure for that repository, keeps going, and shows a warning. Wait a few minutes and run the audit again.</p>
+<h3 id="the-audit-is-slow-on-a-large-organization">The audit is slow on a large organization</h3>
+<p>Each candidate repository needs one or two GitHub API calls. Narrow <code>includeNamePatterns</code>, or audit one owner at a time with <code>dev deploy audit --owner NAME</code>.</p>
+<h2 id="see-also">See also</h2>
+<ul><li><a href="/docs/commands">Command reference</a></li><li><a href="/docs/configuration">Configuration</a></li><li><a href="https://github.com/Novenworks/dev-tools/blob/main/docs/testing.md">Testing</a></li></ul>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/plugins"><span>Previous</span> Plugins</a><a href="/docs/troubleshooting"><span>Next</span> Troubleshooting</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/deployments.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments" aria-current="page">Deployments</a><ol><li><a href="#what-it-does">What it does</a></li><li><a href="#commands">Commands</a></li><li><a href="#first-run">First run</a></li><li><a href="#connecting-vercel">Connecting Vercel</a></li><li><a href="#which-repositories-are-considered">Which repositories are considered?</a></li><li><a href="#is-it-actually-a-website">Is it actually a website?</a></li><li><a href="#how-repositories-are-matched-to-vercel-projects">How repositories are matched to Vercel projects</a></li><li><a href="#statuses">Statuses</a></li><li><a href="#what-sync-will-and-will-not-do">What sync will and will not do</a></li><li><a href="#reports">Reports</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#see-also">See also</a></li></ol></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

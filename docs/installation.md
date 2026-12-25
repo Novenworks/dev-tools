@@ -239,4 +239,4 @@ After global install, type `dev` — it routes through `dev.cmd` automatically.
 
 If `dev` does not work in a new shell, run `dev self path` for diagnostics.
 
-See [commands.md](commands.md) for the full command reference.
+See the [command reference](commands.md).

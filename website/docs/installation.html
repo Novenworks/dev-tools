@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Installation: DevTools</title>
+<meta name="description" content="Install DevTools on Windows, macOS, or Linux, update it, and remove it.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/installation">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Installation: DevTools">
+<meta property="og:description" content="Install DevTools on Windows, macOS, or Linux, update it, and remove it.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/installation">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/installation.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Installing DevTools</h1>
+<p>DevTools can run directly from a cloned folder or be added to your user PATH so you can type <code>dev</code> from any terminal.</p>
+<p>For a quick overview, see the <a href="https://github.com/Novenworks/dev-tools/blob/main/README.md">README</a>.</p>
+<h2 id="install-from-a-zip">Install from a zip</h2>
+<ol><li>Download <code>dev-tools.zip</code> from the <a href="https://github.com/Novenworks/dev-tools/releases/latest">latest release</a>.</li><li>Extract it to a folder you want to keep, such as <code>C:\Tools</code>. DevTools runs from there.</li><li>Open PowerShell in the extracted <code>dev-tools</code> folder and run:</li></ol>
+<pre tabindex="0"><code>powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
+<p>Close and reopen PowerShell, then run <code>dev</code>.</p>
+<p>To check the download, compare this with the <code>.sha256</code> file from the same release:</p>
+<pre tabindex="0"><code>Get-FileHash dev-tools.zip</code></pre>
+<p>To update, download the new zip and extract it over the same folder. Your settings are kept.</p>
+<h2 id="install-with-git">Install with Git</h2>
+<p><code>dev self update</code> can then install updates for you.</p>
+<pre tabindex="0"><code>git clone https://github.com/Novenworks/dev-tools.git
+cd dev-tools
+powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
+<p>Close and reopen PowerShell, then run:</p>
+<pre tabindex="0"><code>dev</code></pre>
+<p>The installer:</p>
+<ol><li>Detects the DevTools root from the script location</li><li>Checks that the folder is complete, and stops without changing anything when it is not</li><li>Warns about every other <code>dev</code> command it finds</li><li>Adds the DevTools root to your <strong>User</strong> PATH only, and leaves your other entries exactly as they are</li><li>Never modifies the system (Machine) PATH</li><li>Does not require admin privileges</li><li>Starts <code>dev</code> once to check that it works, and reports success only when every check passes</li></ol>
+<p>It does not create <code>config.json</code>. The guided setup does that the first time you run <code>dev</code>.</p>
+<h2 id="macos-and-linux">macOS and Linux</h2>
+<p>Install <a href="https://aka.ms/powershell">PowerShell 7</a> and Git, then:</p>
+<pre tabindex="0"><code>git clone https://github.com/Novenworks/dev-tools.git
+cd dev-tools
+sh install.sh</code></pre>
+<p>This links <code>~/.local/bin/dev</code> to the DevTools folder. If that folder is not on your PATH, the installer prints the line to add to your shell profile. An existing <code>dev</code> that is not DevTools is never replaced.</p>
+<h2 id="requirements">Requirements</h2>
+<ul><li>Windows with PowerShell 5.1 or later, or macOS or Linux with PowerShell 7</li><li>Git and GitHub CLI (for full workspace features)</li></ul>
+<h2 id="why-devcmd-is-the-global-launcher">Why <code>dev.cmd</code> is the global launcher</h2>
+<p>PowerShell may prefer <code>dev.ps1</code> over <code>dev.cmd</code> when both exist on PATH, which can trigger execution policy errors.</p>
+<p>DevTools uses this architecture:</p>
+<div class="table" tabindex="0" role="group" aria-label="Table: File, Role"><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td><code>dev.cmd</code></td><td>Public global launcher on PATH</td></tr><tr><td><code>dev-core.ps1</code></td><td>Real PowerShell entrypoint (not on PATH directly)</td></tr></tbody></table></div>
+<p><code>dev.cmd</code> runs:</p>
+<pre tabindex="0"><code>powershell <span>-NoProfile</span> <span>-ExecutionPolicy</span> Bypass <span>-File</span> &quot;%~dp0dev-core.ps1&quot; %*</code></pre>
+<p>There is no root-level <code>dev.ps1</code> in the repository.</p>
+<h2 id="run-locally-without-installing">Run locally without installing</h2>
+<pre tabindex="0"><code>git clone https://github.com/Novenworks/dev-tools.git
+cd dev-tools
+.\dev.cmd</code></pre>
+<p>Use <code>dev.cmd</code> to avoid execution policy friction even before global install.</p>
+<h2 id="alternative-dev-self-install">Alternative: <code>dev self install</code></h2>
+<p>From an already-cloned folder:</p>
+<pre tabindex="0"><code>.\dev.cmd self install</code></pre>
+<p>Then close and reopen PowerShell and run:</p>
+<pre tabindex="0"><code>dev</code></pre>
+<h3 id="what-dev-self-install-does">What <code>dev self install</code> does</h3>
+<ol><li>Detects the DevTools installation root from the running script location</li><li>Verifies <code>dev.cmd</code> and <code>dev-core.ps1</code> exist</li><li>Checks whether that folder is already on your <strong>User</strong> PATH</li><li>Asks before continuing when another <code>dev</code> command exists</li><li>Adds the folder to your <strong>User</strong> PATH if needed</li><li>Never modifies the system (Machine) PATH</li><li>Runs the same checks as <code>install.ps1</code></li></ol>
+<h3 id="already-installed">Already installed</h3>
+<p>If DevTools is already on your user PATH, you will see:</p>
+<pre tabindex="0"><code>DevTools is already installed for your user account.</code></pre>
+<h3 id="another-dev-command-on-path">Another <code>dev</code> command on PATH</h3>
+<p>If a different <code>dev</code> command already exists elsewhere, <code>dev self install</code> shows it and asks whether to continue.</p>
+<p>The standalone <code>install.ps1</code> script warns about conflicts but still adds DevTools to your user PATH.</p>
+<p>Check details with:</p>
+<pre tabindex="0"><code>dev self path</code></pre>
+<h2 id="update">Update</h2>
+<pre tabindex="0"><code>dev self update</code></pre>
+<p>DevTools shows your version, the latest version, and what changed, then asks. It refuses to update a copy with local changes.</p>
+<h3 id="go-back-to-an-earlier-version">Go back to an earlier version</h3>
+<p>After an update, DevTools prints the exact command for your copy. It looks like this:</p>
+<pre tabindex="0"><code>git <span>-C</span> &quot;C:\path\to\dev-tools&quot; reset <span>--keep</span> &lt;previous-commit&gt;</code></pre>
+<p><code>--keep</code> stops instead of overwriting local changes. Your settings are not part of Git, so they stay.</p>
+<h2 id="uninstall-from-path">Uninstall from PATH</h2>
+<p>Remove DevTools from your user PATH without deleting the repository:</p>
+<pre tabindex="0"><code>dev self uninstall</code></pre>
+<p>This removes only the exact DevTools installation path. Other PATH entries are not changed.</p>
+<p>Close and reopen PowerShell after uninstalling.</p>
+<h2 id="inspect-path-status">Inspect PATH status</h2>
+<pre tabindex="0"><code>dev self path</code></pre>
+<p>Shows:</p>
+<ul><li>DevTools root directory</li><li>Whether the root is on your user PATH (Yes/No)</li><li>Resolved <code>dev</code> command path in the current session</li><li>Resolved <code>dev.cmd</code> command path</li><li>Whether <code>dev</code> appears to resolve safely to DevTools</li><li>Conflicting <code>dev.ps1</code>, <code>dev.cmd</code>, or other <code>dev</code> commands earlier on PATH</li></ul>
+<h2 id="execution-policy">Execution policy</h2>
+<p>Do not change your global PowerShell execution policy for DevTools.</p>
+<p>Use the installer:</p>
+<pre tabindex="0"><code>powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
+<p>Or the launcher:</p>
+<pre tabindex="0"><code>.\dev.cmd</code></pre>
+<p>After global install, type <code>dev</code> — it routes through <code>dev.cmd</code> automatically.</p>
+<h2 id="after-installing">After installing</h2>
+<ol><li>Close and reopen PowerShell</li><li>Run <code>dev</code></li><li>Complete <strong>Configure</strong></li><li>Run <strong>Doctor</strong></li><li>Run <strong>Clone</strong> to download repositories</li></ol>
+<p>If <code>dev</code> does not work in a new shell, run <code>dev self path</code> for diagnostics.</p>
+<p>See the <a href="/docs/commands">command reference</a>.</p>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/everyday"><span>Previous</span> Everyday use</a><a href="/docs/commands"><span>Next</span> Commands</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/installation.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation" aria-current="page">Installation</a><ol><li><a href="#install-from-a-zip">Install from a zip</a></li><li><a href="#install-with-git">Install with Git</a></li><li><a href="#macos-and-linux">macOS and Linux</a></li><li><a href="#requirements">Requirements</a></li><li><a href="#why-devcmd-is-the-global-launcher">Why <code>dev.cmd</code> is the global launcher</a></li><li><a href="#run-locally-without-installing">Run locally without installing</a></li><li><a href="#alternative-dev-self-install">Alternative: <code>dev self install</code></a></li><li><a href="#update">Update</a></li><li><a href="#uninstall-from-path">Uninstall from PATH</a></li><li><a href="#inspect-path-status">Inspect PATH status</a></li><li><a href="#execution-policy">Execution policy</a></li><li><a href="#after-installing">After installing</a></li></ol></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq">Questions</a></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

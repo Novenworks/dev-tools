@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Questions: DevTools</title>
+<meta name="description" content="Who DevTools is for, what it costs, and whether it is safe.">
+<link rel="canonical" href="https://devtools-by-novenworks.vercel.app/docs/faq">
+<meta name="theme-color" content="#012456">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Questions: DevTools">
+<meta property="og:description" content="Who DevTools is for, what it costs, and whether it is safe.">
+<meta property="og:url" content="https://devtools-by-novenworks.vercel.app/docs/faq">
+<meta property="og:image" content="https://devtools-by-novenworks.vercel.app/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/site.js" type="module"></script>
+</head>
+<body class="read ">
+<!-- Written by tools/render-docs.mjs from docs/faq.md. Change that file instead. -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top wrap">
+  <a class="name" href="/">DevTools</a>
+  <nav aria-label="Main">
+    <a href="/docs">Docs</a>
+    <a class="roomy" href="/changelog">Changelog</a>
+    <a class="roomy" href="/roadmap">Roadmap</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/Novenworks/dev-tools">GitHub</a>
+  </nav>
+</header>
+
+<div class="guide wrap">
+<main id="main">
+<p class="jump"><a href="#pages">All pages</a></p>
+<article>
+<h1>Questions</h1>
+<h2 id="about-devtools">About DevTools</h2>
+<p><strong>Who is it for?</strong>
+Anyone with more Git projects than they can keep in their head: freelancers with client work, small teams, students, and people whose pull requests are merged while they do something else.</p>
+<p><strong>When is it not worth it?</strong>
+With two or three projects, <code>git pull</code> is enough. If you prefer windows and buttons, <a href="https://desktop.github.com">GitHub Desktop</a> is a good choice. You can also use both.</p>
+<p><strong>What does it cost?</strong>
+Nothing. The code is open under the MIT license.</p>
+<p><strong>Does it replace Git?</strong>
+No. It runs the Git you already have. Your projects stay normal Git projects, and you can use any other tool next to it.</p>
+<p><strong>Does it work with private repositories?</strong>
+Yes, when you are signed in to the GitHub command line tool with access to them.</p>
+<p><strong>Does it work on macOS or Linux?</strong>
+Yes, with PowerShell 7. See the <a href="/docs/installation#macos-and-linux">installation guide</a>. Windows comes first, so report anything that looks wrong elsewhere.</p>
+<h2 id="safety">Safety</h2>
+<p><strong>Can sync damage my work?</strong>
+Sync moves a project forward only when it has no changes, no commits of its own, and nothing unfinished. It never stashes, resets, cleans, rebases, or forces. A <a href="https://github.com/Novenworks/dev-tools/blob/main/tests/Test-Repos.ps1">test</a> reads the code on every change and fails if one of these commands appears.</p>
+<p><strong>Is backup safe?</strong>
+It lists the files and commits and asks before it saves or uploads anything. Projects that are not safe to back up are skipped, with the reason.</p>
+<p><strong>What leaves my computer?</strong>
+No usage data, and there is no DevTools account. The <a href="/docs/security">security page</a> lists every service it can reach, and when.</p>
+<p><strong>Why does <code>dev start</code> ask before it runs a command?</strong>
+The command comes from the project, and a project you downloaded could contain anything. DevTools shows it once, remembers your answer, and asks again if the command changes.</p>
+<h2 id="use">Use</h2>
+<p><strong>What is the difference between backup and publish?</strong>
+Backup saves unfinished work in all your projects at once, with one shared message. Publish takes one project online with a message you write, creates the repository if needed, and can open a pull request.</p>
+<p><strong>How long does a sync take?</strong>
+Our test with 300 projects takes 93 seconds on a Windows test machine, eight projects at a time. That test does not use the internet, so yours also waits for GitHub.</p>
+<p><strong>Do I need Node.js, Vercel, or Claude Code?</strong>
+No. Each is used by one optional part. Everything else works without them.</p>
+<p><strong>How do I update?</strong>
+Run <code>dev self update</code>. If you installed from a zip, it tells you when there is a new one. Extract it over the same folder and your settings stay.</p>
+<p><strong>How do I remove it?</strong>
+Run <code>dev self uninstall</code>, then delete its folder. Your projects are not touched.</p>
+</article>
+<nav class="near" aria-label="Previous and next page"><a href="/docs/troubleshooting"><span>Previous</span> Troubleshooting</a><a href="/docs/security"><span>Next</span> Security</a></nav>
+<p class="edit"><a href="https://github.com/Novenworks/dev-tools/edit/main/docs/faq.md">Suggest a change to this page</a></p>
+</main>
+<nav class="pages" id="pages" aria-label="Documentation"><ol>
+<li><a href="/docs">Get started</a></li>
+<li><a href="/docs/everyday">Everyday use</a></li>
+<li><a href="/docs/installation">Installation</a></li>
+<li><a href="/docs/commands">Commands</a></li>
+<li><a href="/docs/configuration">Configuration</a></li>
+<li><a href="/docs/plugins">Plugins</a></li>
+<li><a href="/docs/deployments">Deployments</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+<li><a href="/docs/faq" aria-current="page">Questions</a><ol><li><a href="#about-devtools">About DevTools</a></li><li><a href="#safety">Safety</a></li><li><a href="#use">Use</a></li></ol></li>
+<li><a href="/docs/security">Security</a></li>
+</ol></nav>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="actions"><a class="get" href="https://github.com/Novenworks/dev-tools/releases/latest/download/dev-tools.zip">Download for Windows</a> <span>Free, under the MIT license.</span></p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/roadmap">Roadmap</a>
+      <a href="https://github.com/Novenworks/dev-tools">Source code</a>
+      <a href="https://github.com/Novenworks/dev-tools/issues">Report a problem</a>
+      <a href="https://novenworks.com">Made by Novenworks</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
