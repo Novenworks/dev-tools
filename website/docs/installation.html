@@ -43,7 +43,7 @@
 <p>For a quick overview, see the <a href="https://github.com/Novenworks/dev-tools/blob/main/README.md">README</a>.</p>
 <h2 id="install-from-a-zip">Install from a zip</h2>
 <ol><li>Download <code>dev-tools.zip</code> from the <a href="https://github.com/Novenworks/dev-tools/releases/latest">latest release</a>.</li><li>Extract it to a folder you want to keep, such as <code>C:\Tools</code>. DevTools runs from there.</li><li>Open PowerShell in the extracted <code>dev-tools</code> folder and run:</li></ol>
-<pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+<pre tabindex="0"><code>powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
 <p>Close and reopen PowerShell, then run <code>dev</code>.</p>
 <p>To check the download, compare this with the <code>.sha256</code> file from the same release:</p>
 <pre tabindex="0"><code>Get-FileHash dev-tools.zip</code></pre>
@@ -52,7 +52,7 @@
 <p><code>dev self update</code> can then install updates for you.</p>
 <pre tabindex="0"><code>git clone https://github.com/Novenworks/dev-tools.git
 cd dev-tools
-powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
 <p>Close and reopen PowerShell, then run:</p>
 <pre tabindex="0"><code>dev</code></pre>
 <p>The installer:</p>
@@ -71,7 +71,7 @@ sh install.sh</code></pre>
 <p>DevTools uses this architecture:</p>
 <div class="table" tabindex="0" role="group" aria-label="Table: File, Role"><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td><code>dev.cmd</code></td><td>Public global launcher on PATH</td></tr><tr><td><code>dev-core.ps1</code></td><td>Real PowerShell entrypoint (not on PATH directly)</td></tr></tbody></table></div>
 <p><code>dev.cmd</code> runs:</p>
-<pre tabindex="0"><code>powershell -NoProfile -ExecutionPolicy Bypass -File &quot;%~dp0dev-core.ps1&quot; %*</code></pre>
+<pre tabindex="0"><code>powershell <span>-NoProfile</span> <span>-ExecutionPolicy</span> Bypass <span>-File</span> &quot;%~dp0dev-core.ps1&quot; %*</code></pre>
 <p>There is no root-level <code>dev.ps1</code> in the repository.</p>
 <h2 id="run-locally-without-installing">Run locally without installing</h2>
 <pre tabindex="0"><code>git clone https://github.com/Novenworks/dev-tools.git
@@ -98,7 +98,7 @@ cd dev-tools
 <p>DevTools shows your version, the latest version, and what changed, then asks. It refuses to update a copy with local changes.</p>
 <h3 id="go-back-to-an-earlier-version">Go back to an earlier version</h3>
 <p>After an update, DevTools prints the exact command for your copy. It looks like this:</p>
-<pre tabindex="0"><code>git -C &quot;C:\path\to\dev-tools&quot; reset --keep &lt;previous-commit&gt;</code></pre>
+<pre tabindex="0"><code>git <span>-C</span> &quot;C:\path\to\dev-tools&quot; reset <span>--keep</span> &lt;previous-commit&gt;</code></pre>
 <p><code>--keep</code> stops instead of overwriting local changes. Your settings are not part of Git, so they stay.</p>
 <h2 id="uninstall-from-path">Uninstall from PATH</h2>
 <p>Remove DevTools from your user PATH without deleting the repository:</p>
@@ -112,7 +112,7 @@ cd dev-tools
 <h2 id="execution-policy">Execution policy</h2>
 <p>Do not change your global PowerShell execution policy for DevTools.</p>
 <p>Use the installer:</p>
-<pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+<pre tabindex="0"><code>powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
 <p>Or the launcher:</p>
 <pre tabindex="0"><code>.\dev.cmd</code></pre>
 <p>After global install, type <code>dev</code> — it routes through <code>dev.cmd</code> automatically.</p>

@@ -29,6 +29,7 @@ article :not(pre) > code { padding: .08em .3em; background: #dcdfe9; border-radi
 article .copy { position: absolute; right: 0; top: 0; min-width: 4.75rem; padding: .55rem .8rem; border: 0; background: var(--deep); color: #fff; font: 600 .875rem/1.4 "DevTools Sans", sans-serif; }
 article .copy:hover { background: #fff; color: var(--blue); }
 article pre:has(.copy) { padding-right: 6rem; white-space: pre-wrap; }
+article pre span { white-space: nowrap; }
 .table { max-width: 54rem; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45; }
 th, td { padding: .7rem 1.25rem .7rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid #b9bccb; }

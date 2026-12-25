@@ -83,7 +83,9 @@ function blocks(lines, file, headings) {
       const code = [];
       while (++at < lines.length && !/^```/.test(lines[at])) code.push(lines[at]);
       at++;
-      html.push(`<pre tabindex="0"><code>${escape(code.join('\n'))}</code></pre>`);
+      // An option such as -File never breaks after its hyphen.
+      const text = escape(code.join('\n')).replace(/(^|\s)(--?[A-Za-z][\w-]*)/g, '$1<span>$2</span>');
+      html.push(`<pre tabindex="0"><code>${text}</code></pre>`);
     } else if (heading) {
       flush();
       const level = heading[1].length;

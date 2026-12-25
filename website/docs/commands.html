@@ -153,8 +153,8 @@ sanitized and truncated the same way.</p>
 <pre tabindex="0"><code>dev deploy audit
 dev deploy plan
 dev deploy sync
-dev deploy verify --no-http
-dev deploy audit --owner Novenworks</code></pre>
+dev deploy verify <span>--no-http</span>
+dev deploy audit <span>--owner</span> Novenworks</code></pre>
 <p><code>audit</code>, <code>plan</code>, <code>verify</code>, and <code>status</code> never create, deploy, or modify anything. Only <code>sync</code> mutates, and it always shows the plan and asks for confirmation first (default answer: No).</p>
 <p>Full guide: <a href="/docs/deployments">deployments</a></p>
 <h2 id="quality-and-validation">Quality and validation</h2>
@@ -174,7 +174,7 @@ dev self install
 dev self path
 dev self uninstall</code></pre>
 <p>Install DevTools globally with:</p>
-<pre tabindex="0"><code>powershell -ExecutionPolicy Bypass -File install.ps1</code></pre>
+<pre tabindex="0"><code>powershell <span>-ExecutionPolicy</span> Bypass <span>-File</span> install.ps1</code></pre>
 <p>Then close and reopen PowerShell and run <code>dev</code>.</p>
 <p><code>dev self update</code> refuses to update when you have uncommitted local changes. It only fast-forwards, so it never creates a merge. It does not reset, discard, commit, or push.</p>
 <p>After an update it prints the command that takes you back to the version you had. Copies installed from a zip are updated by downloading the new zip; <code>dev self update</code> tells you when there is one.</p>
