@@ -132,8 +132,8 @@ foreach ($entry in @(
     @{ Name = 'repair'; Command = 'repos'; Answers = @('4', '1', 'y'); Keep = 'Repaired' }
 )) {
     $part = Join-Path $tool "$($entry.Name).json"
-    $keep = @(if ($entry.Keep) { '-Keep'; $entry.Keep })
-    ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command @keep | Out-Null
+    $extra = @(if ($entry.Keep) { '-Keep'; $entry.Keep })
+    ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command @extra | Out-Null
     # Screens end when their answers do. What was printed after that is not part of the picture.
     $screens[$entry.Name] = Get-Content -LiteralPath $part -Raw -Encoding UTF8 | ConvertFrom-Json
 }
