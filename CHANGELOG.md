@@ -4,6 +4,8 @@ All notable changes to DevTools are documented here.
 
 ## v1.0.1
 
+*24 December 2026*
+
 Update if you use `dev publish` or `dev backup`: 1.0.0 could upload a secret in one case.
 
 ### Security
@@ -21,6 +23,8 @@ Update if you use `dev publish` or `dev backup`: 1.0.0 could upload a secret in 
 - Status icons are emoji in Windows Terminal and VS Code, as documented. `DEVTOOLS_ASCII=1` turns them off
 
 ## v1.0.0
+
+*22 December 2026*
 
 **Stable Public Release**
 
@@ -88,6 +92,8 @@ Commands, settings, and exit codes stay compatible until 2.0.
 - Home runs its system check once per screen instead of three times
 
 ## v0.5.0
+
+*6 September 2026*
 
 **Repository Intelligence**
 
@@ -168,6 +174,8 @@ Previously unreleased. Ships as part of v0.5.0.
 
 ## v0.4.0
 
+*27 June 2026*
+
 **Developer Command Center**
 
 ### Added
@@ -210,6 +218,8 @@ This release moves DevTools from a repository utility toward a lightweight devel
 ---
 
 ## v0.3.0
+
+*27 June 2026*
 
 First public polish release.
 
