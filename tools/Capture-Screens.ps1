@@ -8,7 +8,7 @@
     normally bypass the output, and marks where the screen is cleared.
     tools/render-screens.js turns the result into images.
 #>
-param([Parameter(Mandatory = $true)][string]$OutputFile, [string]$Workspace = 'C:\Projects', [string]$Screen = '')
+param([Parameter(Mandatory = $true)][string]$OutputFile, [string]$Workspace = 'C:\Projects', [string]$Screen = '', [string]$Keep = '')
 
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
@@ -19,10 +19,16 @@ if ($Screen) {
     $arguments = @($Screen -split ' ' | Where-Object { $_ })
     $lines = New-Object System.Collections.ArrayList
     $line = @()
+    $kept = $false
     & (Join-Path $tool 'dev-core.ps1') @arguments 6>&1 | ForEach-Object {
         $message = $_.MessageData
         if ($message -isnot [System.Management.Automation.HostInformationMessage]) { return }
-        if ($message.Message -eq '<<CLEAR>>') { $lines.Clear(); $line = @(); return }
+        if ($kept) { return }
+        if ($message.Message -eq '<<CLEAR>>') {
+            # Normally the last screen counts. -Keep names a text on an earlier one.
+            if ($Keep -and (@($lines | ForEach-Object { $_ } | ForEach-Object { $_.t }) -join ' ') -match $Keep) { $kept = $true; return }
+            $lines.Clear(); $line = @(); return
+        }
         $parts = "$($message.Message)" -split "`r?`n"
         for ($i = 0; $i -lt $parts.Count; $i++) {
             $line += @{ t = $parts[$i]; c = "$($message.ForegroundColor)" }
@@ -123,9 +129,11 @@ foreach ($entry in @(
     @{ Name = 'publish'; Command = 'publish client-portal'; Answers = @('Restyle the sign-in page', 'n') }
     @{ Name = 'summary'; Command = 'summary docs-site'; Answers = @('') }
     @{ Name = 'backup'; Command = 'backup'; Answers = @('n') }
+    @{ Name = 'repair'; Command = 'repos'; Answers = @('4', '1', 'y'); Keep = 'Repaired' }
 )) {
     $part = Join-Path $tool "$($entry.Name).json"
-    ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command | Out-Null
+    $keep = @(if ($entry.Keep) { '-Keep'; $entry.Keep })
+    ($entry.Answers -join "`n") | & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -OutputFile $part -Screen $entry.Command @keep | Out-Null
     # Screens end when their answers do. What was printed after that is not part of the picture.
     $screens[$entry.Name] = Get-Content -LiteralPath $part -Raw -Encoding UTF8 | ConvertFrom-Json
 }
