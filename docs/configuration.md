@@ -1,4 +1,4 @@
-# DevTools Configuration
+# Configuration
 
 DevTools stores settings in `config.json` at the installation root. This file is local and gitignored.
 
@@ -127,7 +127,7 @@ $env:VERCEL_TOKEN = "your-token"
 
 `VERCEL_TEAM_ID` overrides `vercelTeam` when set.
 
-See [deployments.md](deployments.md) for the full guide.
+See [deployments](deployments.md) for the full guide.
 
 ---
 

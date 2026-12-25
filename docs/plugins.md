@@ -1,4 +1,4 @@
-# DevTools Plugins
+# Plugins
 
 A plugin adds your own command to DevTools. DevTools works fully without any.
 
