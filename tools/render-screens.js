@@ -45,29 +45,30 @@ function rowsOf(name) {
 
 // The website shows the same screens as text, without the header that every screen repeats.
 const onWebsite = [
-  { name: 'status', from: /^ +Repositories +\d/, until: /^Choose an option/ },
+  { name: 'status', from: /^ +Repositories +\d/, until: /^View$/, before: true },
   { name: 'start', until: /^Run it/ },
   { name: 'publish', from: /^Publish:/, until: /^Commit / },
-  { name: 'open', from: /^Open Project/, until: /^Project number/ },
-  { name: 'doctor', from: /^Development Environment/, until: /^Optional$/, before: true },
 ];
 const classes = { Cyan: 'c', Yellow: 'y', Green: 'n', White: 'w', DarkGray: 'g' };
 
 function updateWebsite() {
   const file = path.join(__dirname, '..', 'website', 'index.html');
-  const screens = onWebsite.map((screen, index) => {
+  let html = fs.readFileSync(file, 'utf8');
+  for (const screen of onWebsite) {
     let rows = rowsOf(screen.name);
     const textOf = (row) => row.map((part) => part.t).join('');
     const start = screen.from ? rows.findIndex((row) => screen.from.test(textOf(row))) : 0;
     const end = rows.findIndex((row, at) => at > start && screen.until.test(textOf(row)));
     if (start < 0 || end < 0) throw new Error(`The recording of "${screen.name}" changed. Update onWebsite.`);
-    rows = rows.slice(start, screen.before ? end - 1 : end + 1);
+    rows = rows.slice(start, screen.before ? end : end + 1);
     while (!textOf(rows[0]).trim()) rows.shift();
+    while (!textOf(rows[rows.length - 1]).trim()) rows.pop();
     const text = rows.map((row) => row.map((part) => (part.t.trim() && classes[part.c] ? `<span class="${classes[part.c]}">${escape(part.t)}</span>` : escape(part.t))).join('').trimEnd()).join('\n');
-    return `<pre role="tabpanel" id="s-${screen.name}" aria-labelledby="t-${screen.name}" tabindex="0"${index ? ' hidden' : ''}>${text}</pre>`;
-  });
-  const html = fs.readFileSync(file, 'utf8');
-  fs.writeFileSync(file, html.replace(/<!-- screens:start -->[^]*<!-- screens:end -->/, () => `<!-- screens:start -->\n${screens.join('\n')}\n<!-- screens:end -->`));
+    const place = new RegExp(`(<!-- screen:${screen.name} --><pre[^>]*>)[^]*?(</pre>)`);
+    if (!place.test(html)) throw new Error(`website/index.html has no place for "${screen.name}".`);
+    html = html.replace(place, (all, open, close) => open + text + close);
+  }
+  fs.writeFileSync(file, html);
 }
 
 (async () => {

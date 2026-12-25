@@ -6,31 +6,42 @@ The site is one static page in `website/`, without a framework or a build step. 
 
 Someone with many Git projects in one folder. They want them up to date, and they are afraid a tool will damage work they have not finished. The page has to show, within seconds, that DevTools updates what is safe and leaves the rest alone. The action we want is a download.
 
-## The idea: a filing drawer
+## The idea: 300 threads and one command
 
-DevTools looks after a folder of projects, so the page is that folder. Each file folder is a project, its tab carries the name, and its label carries what `dev sync` really reported. Loose papers are work that is not finished yet. When sync runs, one new paper drops into the folder that was behind. The papers in the others do not move.
+Every thread is a project in one folder. All of them leave a single command, `dev sync`, and rise to a line that stands for what GitHub has. Some stop short of it. Run the command, and the ones that are behind reach the line. The yellow ones hold unfinished work, and they do not move.
 
-Two other directions were considered:
+The headline is the legend: white for caught up, yellow for left alone. Further down, four threads are shown up close, so each reason for leaving a project alone can be seen.
 
-- **A morning, hour by hour.** A good story, but the visitor has to read before they understand.
+Other directions that were considered:
+
+- **A filing drawer,** the first version of the site. The folders read as colored stripes before they read as projects, and nothing showed that a project was behind.
+- **A departure board.** Quick to understand, but it could be about anything.
 - **A full-screen terminal to type in.** Honest, but every command line tool has one, and it is hard to use on a phone.
 
 ## Rules
 
-- **Only real results.** Folder results and screens come from `tools/Capture-Screens.ps1`. Never write one by hand.
+- **Only real results.** The 300 threads have the results that `tests/Test-LargeWorkspace.ps1` checks: 90 updated, 180 current, 30 left alone. Only their lengths are illustrative, and the page says so. If that test changes, change `website/threads.js`. The screens come from `tools/Capture-Screens.ps1`. Never write one by hand.
 - **No invented proof.** No user counts, quotes, or logos.
-- **Color belongs to the folders.** Paper `#f9f7ef`, ink `#172923`, steel `#1d3a31`, and amber `#ffbd33` do everything else. A black square marks "left alone", so the meaning never depends on color.
-- **Type.** Instrument Sans, slightly condensed for headings. Commit Mono for anything you can type and for project names. Both are open fonts, served from the site.
-- **Motion** only shows what sync does. It runs once, takes about three seconds, and can be run again. With reduced motion, or without JavaScript, the final state is there from the start.
+- **Colors come from the classic Windows PowerShell window:** its blue `#012456`, its light gray `#eeedf0`, and a yellow. Yellow means "yours, left alone" on blue. It is also the download button and the section with the commands that sync never runs. Cyan is GitHub. Meaning never depends on color alone: work that was left alone also has a dot, a gap, or words.
+- **Type.** DevTools Sans is a subset of Mona Sans, by GitHub. DevTools Mono is a subset of Cascadia Code, by Microsoft, which Windows Terminal uses. Both are open fonts, served from the site.
+- **Motion** only shows what sync does. It runs once, takes about four seconds, and can be run again. With reduced motion, or without JavaScript, the final state is there from the start.
 - **Words.** Plain and specific. Say what it does and what it does not do.
 
 ## Layout
 
-| Width | Folder tabs |
+| Width | First screen |
 | --- | --- |
-| 1024 and up | Four positions across the page |
-| 768 to 1023 | Two positions, with the result under the tab |
-| Below 768 | Two positions, with the result at the left edge |
+| 1024 and up | One composition: headline, threads, and the text and download in the corners beside them |
+| 640 to 1023 | The two headline lines are as wide as the threads. Text and download come before the threads |
+| Below 640 | A headline of four lines. Text and download come before the threads |
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `threads.js` | The 300 projects and the shape of their threads |
+| `site.js` | The sync demo and the copy buttons |
+| `threads.svg` | The threads without JavaScript. Run `node tools/render-threads.mjs` after a change to `threads.js` |
 
 ## Where it runs
 
@@ -41,6 +52,6 @@ Vercel challenges bursts of automated visits. Run browser checks on local files,
 ## Before you publish a change
 
 1. Look at 320, 390, 768, 1024, 1440, and 2560 pixels wide.
-2. Use the page with only a keyboard: folders, command tabs, and copy buttons.
+2. Use the page with only a keyboard: the sync demo, the screens, and the copy buttons.
 3. Turn on reduced motion, and then turn off JavaScript.
 4. After a screen of DevTools changed, record new ones. See [screenshots](../screenshots/README.md).
